@@ -1,3 +1,8 @@
+"""SQLAlchemy 2.0 ORM models package for MOVINT.
+
+Importing this package registers all 9 tables on Base.metadata.
+"""
+
 from app.db.models.alert import Alert
 from app.db.models.checkpoint import Checkpoint
 from app.db.models.checkpoint_event import CheckpointEvent
