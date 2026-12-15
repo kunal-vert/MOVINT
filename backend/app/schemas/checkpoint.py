@@ -1,3 +1,5 @@
+"""Pydantic v2 schemas for Checkpoint and CheckpointEvent resources."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
