@@ -26,6 +26,7 @@ type FormValues = {
   gender: string
   photoUrl: string
   criminalRecord: boolean
+  watchFlag: boolean
   entryCheckpointId: string
   occupation: string
   visaType: string
@@ -50,6 +51,7 @@ const initialValues: FormValues = {
   gender: 'unknown',
   photoUrl: '',
   criminalRecord: false,
+  watchFlag: false,
   entryCheckpointId: '',
   occupation: '',
   visaType: '',
@@ -205,6 +207,7 @@ export default function TravelerForm() {
       date_of_birth: form.dateOfBirth,
       gender: form.gender || 'unknown',
       photo_url: form.photoUrl.trim() || null,
+      watch_flag: form.watchFlag,
       criminal_record: form.criminalRecord,
       entry_checkpoint_id: checkpointId,
       occupation: form.occupation.trim(),
@@ -352,16 +355,29 @@ export default function TravelerForm() {
                     placeholder="https://… or a stored image path"
                     helper="Optional. The backend stores this as a text path."
                   />
-                  <div className="flex min-h-10 items-center gap-3 rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 max-[700px]:col-span-1 min-[701px]:col-span-2">
-                    <Checkbox
-                      id="criminal-record"
-                      checked={form.criminalRecord}
-                      onCheckedChange={(checked) => update('criminalRecord', checked === true)}
-                      className="border-white/25 data-checked:border-cyan-200 data-checked:bg-cyan-200 data-checked:text-black"
-                    />
-                    <Label htmlFor="criminal-record" className="cursor-pointer text-sm text-white/75">
-                      Criminal record recorded
-                    </Label>
+                  <div className="grid grid-cols-2 gap-3 max-[700px]:col-span-1 max-[700px]:grid-cols-1 min-[701px]:col-span-2">
+                    <div className="flex min-h-10 items-center gap-3 rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2">
+                      <Checkbox
+                        id="criminal-record"
+                        checked={form.criminalRecord}
+                        onCheckedChange={(checked) => update('criminalRecord', checked === true)}
+                        className="border-white/25 data-checked:border-cyan-200 data-checked:bg-cyan-200 data-checked:text-black"
+                      />
+                      <Label htmlFor="criminal-record" className="cursor-pointer text-sm text-white/75">
+                        Criminal record recorded
+                      </Label>
+                    </div>
+                    <div className="flex min-h-10 items-center gap-3 rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2">
+                      <Checkbox
+                        id="watch-flag"
+                        checked={form.watchFlag}
+                        onCheckedChange={(checked) => update('watchFlag', checked === true)}
+                        className="border-white/25 data-checked:border-cyan-200 data-checked:bg-cyan-200 data-checked:text-black"
+                      />
+                      <Label htmlFor="watch-flag" className="cursor-pointer text-sm text-white/75">
+                        Watch flag (watchlist)
+                      </Label>
+                    </div>
                   </div>
                 </div>
               </section>
