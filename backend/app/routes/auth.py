@@ -17,7 +17,7 @@ router = APIRouter(
 def AdminSignup(
     data: SignupRequest,
     db: Session = Depends(get_db)
-    ):
+    ): 
 
     try:
         username = data.username
