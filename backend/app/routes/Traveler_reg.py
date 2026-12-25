@@ -151,6 +151,7 @@ def Immigration_reg(data: RegisterTravelerRequest, db: Session = Depends(get_db)
                 visa_type=data.visa_type,
                 visa_number=data.visa_number,
                 photo_url=data.photo_url,
+                watch_flag=data.watch_flag,
                 criminal_record=data.criminal_record,
             )
             db.add(traveler)
