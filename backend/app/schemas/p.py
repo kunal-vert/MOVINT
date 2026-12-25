@@ -45,6 +45,7 @@ class RegisterTravelerRequest(BaseModel):
         default=None,
         description="Path to the traveler's photo, when available",
     )
+    watch_flag: bool = False
     criminal_record: bool = False
     entry_checkpoint_id: UUID
     occupation: str = Field(min_length=2, max_length=50)
