@@ -1,11 +1,14 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import Navbar from '../components/common/Navbar'
-import deploymentPoints from '../components/deployment/deploymentPoints'
 
 const PageNotFound = lazy(() => import('../components/common/PageNotFound'))
-const RoutePreview = lazy(() => import('../components/common/RoutePreview'))
 const UiDeployment = lazy(() => import('../components/deployment/UiDeployment'))
+const Checkpost = lazy(() => import('../components/deployment/Checkpost'))
+const Hotel = lazy(() => import('../components/deployment/Hotel'))
+const Railway = lazy(() => import('../components/deployment/Railway'))
+const Toll = lazy(() => import('../components/deployment/Toll'))
+const Border = lazy(() => import('../components/deployment/Border'))
 const CountrySelector = lazy(() => import('../components/auth/CountrySelector'))
 const EdenSignIn = lazy(() => import('../components/auth/EdenSignIn'))
 const TravelerForm = lazy(() => import('../components/immigration/TravelerForm'))
@@ -36,19 +39,13 @@ export default function AppRoutes() {
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/geomap" element={<Geomap />} />
           <Route path="/deployment" element={<UiDeployment />}>
-            {deploymentPoints.map(({ label, path }) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  path === 'airport' ? (
-                    <TravelerForm />
-                  ) : (
-                    <RoutePreview fileName={label} />
-                  )
-                }
-              />
-            ))}
+            <Route index element={<Navigate to="checkpost" replace />} />
+            <Route path="checkpost" element={<Checkpost />} />
+            <Route path="hotel" element={<Hotel />} />
+            <Route path="railway" element={<Railway />} />
+            <Route path="toll" element={<Toll />} />
+            <Route path="airport" element={<TravelerForm />} />
+            <Route path="border" element={<Border />} />
           </Route>
           <Route path="*" element={<PageNotFound />} />
         </Route>
