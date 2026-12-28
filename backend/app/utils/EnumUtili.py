@@ -8,6 +8,9 @@ class CheckpointType(str, kunalEnum ):
     BORDER_POST     = "BORDER_POST"
     POLICE_POST     = "POLICE_POST"
     IMMIGRATION     = "IMMIGRATION"
+    HOTEL           = "HOTEL"
+    RAILWAY         = "RAILWAY"
+    TOLL            = "TOLL"
 
 class OfficerRole(str, kunalEnum):
     CHECKPOINT_OFFICER = "CHECKPOINT_OFFICER"
