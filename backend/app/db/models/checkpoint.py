@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     Boolean,
     Enum as SQLAlchemyEnum,
+    Float,
     String,
     text,
 )
@@ -32,6 +33,8 @@ class Checkpoint(Base):
         SQLAlchemyEnum(CheckpointType, name="checkpoint_type"), nullable=False
     )
     location: Mapped[str] = mapped_column(String(50), nullable=False)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
    
     is_entry_point: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
