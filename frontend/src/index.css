@@ -98,6 +98,131 @@ body {
   .eden-grain::before {
     animation: none;
   }
+
+  .tactical-sweep,
+  .tactical-blink,
+  .tactical-radar-ring {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tactical ISR deployment theme (scoped to /deployment/* routes)     */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .tactical-surface {
+    background-color: #0a0a0a;
+    background-image:
+      radial-gradient(60% 55% at 50% 45%, rgba(28, 30, 24, 0.28) 0%, rgba(10, 10, 10, 0.92) 72%, #050505 100%);
+  }
+
+  .tactical-grid {
+    background-image:
+      /* Major MGRS-style grid lines (olive/khaki, low opacity) */
+      linear-gradient(to right, rgba(143, 150, 108, 0.085) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(143, 150, 108, 0.085) 1px, transparent 1px),
+      /* Minor subdivisions */
+      linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+    background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+    background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+  }
+
+  .tactical-scanlines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.016) 0px,
+      rgba(255, 255, 255, 0.016) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .tactical-vignette {
+    background-image: radial-gradient(
+      ellipse 78% 74% at 50% 48%,
+      transparent 35%,
+      rgba(0, 0, 0, 0.55) 75%,
+      rgba(0, 0, 0, 0.92) 100%
+    );
+  }
+
+  .tactical-sweep {
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(200, 30, 43, 0.03) 65%,
+      rgba(220, 38, 38, 0.14) 98%,
+      rgba(245, 158, 11, 0.16) 100%
+    );
+    animation: tactical-sweep 11s linear infinite;
+  }
+
+  .tactical-blink {
+    animation: tactical-blink 1.8s ease-in-out infinite;
+  }
+
+  .tactical-radar-ring {
+    animation: tactical-radar-ring 4.2s ease-out infinite;
+  }
+
+  .tactical-display {
+    font-family: "Black Ops One", "Barlow Condensed", "Impact", sans-serif;
+    letter-spacing: 0.06em;
+  }
+
+  .tactical-condensed {
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
+
+  .tactical-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .tactical-small-caps {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.14em;
+  }
+}
+
+@keyframes tactical-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+@keyframes tactical-blink {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+  }
+  50% {
+    opacity: 0.25;
+    box-shadow: 0 0 2px rgba(239, 68, 68, 0.2);
+  }
+}
+
+@keyframes tactical-radar-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 
 @theme inline {
