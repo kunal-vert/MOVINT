@@ -54,7 +54,7 @@ function DateField({
     : 'Choose a date'
 
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       {showLabel && (
         <Label htmlFor={id} className="text-sm text-white/80">
           {label}{required ? ' *' : ''}
@@ -108,11 +108,11 @@ export function DateTimeField({
   required = false,
 }: DateTimeFieldProps) {
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <Label htmlFor={`${id}-date`} className="text-sm text-white/80">
         {label}{required ? ' *' : ''}
       </Label>
-      <div className="grid grid-cols-[minmax(0,1fr)_116px] gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_116px] items-start gap-2">
         <DateField
           id={`${id}-date`}
           label={label}
@@ -120,7 +120,7 @@ export function DateTimeField({
           onChange={onChange}
           showLabel={false}
         />
-        <div className="grid gap-2">
+        <div className="grid content-start gap-2">
           <Label htmlFor={`${id}-time`} className="sr-only">
             {label} time
           </Label>
