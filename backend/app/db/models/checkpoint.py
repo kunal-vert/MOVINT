@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     Boolean,
     Enum as SQLAlchemyEnum,
-    Float,
     String,
     text,
 )
@@ -19,7 +18,6 @@ from app.utils.EnumUtili import CheckpointType
 if TYPE_CHECKING:
     from app.db.models.checkpoint_event import CheckpointEvent
     from app.db.models.journey import Journey
-    from app.db.models.officer import Officer
 
 
 class Checkpoint(Base):
@@ -33,8 +31,6 @@ class Checkpoint(Base):
         SQLAlchemyEnum(CheckpointType, name="checkpoint_type"), nullable=False
     )
     location: Mapped[str] = mapped_column(String(50), nullable=False)
-    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
-    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
    
     is_entry_point: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
@@ -46,7 +42,6 @@ class Checkpoint(Base):
         Boolean, nullable=False, default=True, server_default=text("true")
     )
 
-    officers: Mapped[list[Officer]] = relationship(back_populates="checkpoint")
     entry_journeys: Mapped[list[Journey]] = relationship(
         back_populates="entry_checkpoint", foreign_keys="Journey.entry_checkpoint_id"
     )
