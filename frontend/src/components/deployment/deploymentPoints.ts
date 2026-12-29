@@ -5,6 +5,7 @@ const deploymentPoints = [
   { label: 'Toll', path: 'toll' },
   { label: 'Airport', path: 'airport' },
   { label: 'Border', path: 'border' },
+  { label: 'Exit', path: 'exit' },
 ]
 
 export default deploymentPoints
