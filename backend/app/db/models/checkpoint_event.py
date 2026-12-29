@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from app.db.models.checkpoint import Checkpoint
     from app.db.models.incident import Incident
     from app.db.models.journey import Journey
-    from app.db.models.officer import Officer
     from app.db.models.risk_log import RiskLog
 
 
@@ -37,9 +36,6 @@ class CheckpointEvent(Base):
     )
     checkpoint_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("checkpoint.id"), nullable=False
-    )
-    officer_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("officer.id"), nullable=True
     )
     registered_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
@@ -58,7 +54,6 @@ class CheckpointEvent(Base):
 
     journey: Mapped[Journey] = relationship(back_populates="events")
     checkpoint: Mapped[Checkpoint] = relationship(back_populates="events")
-    officer: Mapped[Officer | None] = relationship(back_populates="events")
     incidents: Mapped[list[Incident]] = relationship(
         back_populates="checkpoint_event"
     )
