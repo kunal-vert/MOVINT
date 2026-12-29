@@ -87,8 +87,21 @@ interface FormValues {
   notes: string
 }
 
-const TERMINAL_INPUT_CLASS =
-  'tactical-mono h-10 rounded-sm border-[#2e3328] bg-[#070807] text-[13px] text-[#ecece6] placeholder:text-[#555a4c] focus-visible:border-[#dc2626] focus-visible:ring-1 focus-visible:ring-[#dc2626]/45 focus-visible:shadow-[0_0_12px_rgba(220,38,38,0.18)] [color-scheme:dark] dark:border-[#2e3328] dark:bg-[#070807]'
+/* Shared translucent dark-glass input style matching the Login palette */
+const FIELD_INPUT_CLASS =
+  'h-10 rounded-xl border-white/12 bg-black/35 text-[13.5px] text-[#e9e9e6] placeholder:text-[#5a5a58] transition-colors focus-visible:border-white/35 focus-visible:ring-1 focus-visible:ring-white/25 [color-scheme:dark] dark:border-white/12 dark:bg-black/35'
+
+/* Rounded pill primary action button matching EdenSignIn's Continue button */
+const PRIMARY_PILL_BUTTON_CLASS =
+  'h-11 min-w-44 cursor-pointer rounded-full border-0 bg-[#dcdcd8] px-7 text-[14px] font-semibold text-[#1a1a1a] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-white hover:shadow-[0_10px_28px_rgba(255,255,255,0.16)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:pointer-events-none disabled:bg-white/10 disabled:text-[#6f6f6d] disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:shadow-none'
+
+/* Secondary subtle pill button for Verify, Filter, and Refresh actions */
+const SECONDARY_PILL_BUTTON_CLASS =
+  'cursor-pointer rounded-full border border-white/12 bg-white/[0.06] text-[12px] font-medium text-[#dcdcd8] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/[0.12] hover:text-[#ececea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 dark:border-white/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
+
+/* Translucent glass card surface shared by the form and logged-entries panels */
+const PANEL_SURFACE_CLASS =
+  'rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md'
 
 function getApiBase(): string {
   const configuredApiBase = import.meta.env.VITE_API_BASE_URL
@@ -149,18 +162,7 @@ function formatCoord(value: number | null): string {
   return value.toFixed(5)
 }
 
-function CornerBrackets({ tone = 'olive' }: { tone?: 'olive' | 'red' }) {
-  const color = tone === 'red' ? 'border-[#dc2626]/65' : 'border-[#8f966c]/50'
-  return (
-    <>
-      <span aria-hidden="true" className={`pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 border-t border-l ${color}`} />
-      <span aria-hidden="true" className={`pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 border-t border-r ${color}`} />
-      <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l ${color}`} />
-      <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 border-b border-r ${color}`} />
-    </>
-  )
-}
-
+/* Muted field label rendered in clean Inter typography */
 function FieldLabel({
   htmlFor,
   children,
@@ -173,11 +175,11 @@ function FieldLabel({
   return (
     <Label
       htmlFor={htmlFor}
-      className="tactical-small-caps text-[12px] font-semibold text-[#a8ae88]"
+      className="text-[12.5px] font-medium text-[#a5a5a2]"
     >
       {children}
       {required && (
-        <span className="ml-0.5 text-[#ef4444]" aria-hidden="true">
+        <span className="ml-0.5 text-[#ececea]/70" aria-hidden="true">
           *
         </span>
       )}
@@ -186,7 +188,7 @@ function FieldLabel({
 }
 
 /**
- * Shared tactical log-entry page rendered by Checkpost, Hotel, Railway, Toll, and Border.
+ * Shared deployment log-entry page rendered by Checkpost, Hotel, Railway, Toll, and Border.
  */
 export default function DeploymentLogPage({
   deploymentType,
@@ -455,53 +457,48 @@ export default function DeploymentLogPage({
   return (
     <main className="w-full flex-1 px-1 pb-14 pt-6 max-[600px]:px-0 max-[600px]:pt-4">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-        {/* Classification Banner Strip */}
+        {/* Classification Banner Strip — restyled in soft white/gray pill palette */}
         <div
           role="region"
           aria-label="Classification banner"
-          className="flex flex-wrap items-center justify-between gap-2 border border-[#dc2626]/45 bg-[#140406]/95 px-4 py-1.5 shadow-[inset_0_0_24px_rgba(185,28,28,0.12)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 backdrop-blur-md"
         >
           <div className="flex items-center gap-2.5">
-            <span className="tactical-blink inline-block size-2 rounded-full bg-[#ef4444]" aria-hidden="true" />
-            <span className="tactical-mono text-[11px] font-bold tracking-[0.2em] text-[#ef4444] uppercase max-[600px]:text-[10px] max-[600px]:tracking-[0.14em]">
+            <span className="eden-status-dot inline-block size-2 rounded-full" aria-hidden="true" />
+            <span className="text-[11px] font-medium tracking-[0.18em] text-[#cfcfcc] uppercase max-[600px]:text-[10px] max-[600px]:tracking-[0.12em]">
               RESTRICTED // MOVEMENT INTELLIGENCE // {bannerLabel}
             </span>
           </div>
-          <div className="tactical-mono flex items-center gap-3 text-[10.5px] tracking-[0.16em] text-[#d97706] uppercase">
+          <div className="flex items-center gap-3 text-[11px] font-medium tracking-[0.14em] text-[#8c8c8a] uppercase tabular-nums">
             <span className="max-[600px]:hidden">NODE {sectorCode}</span>
-            <span className="text-[#ef4444]/60 max-[600px]:hidden">|</span>
+            <span className="text-white/20 max-[600px]:hidden">|</span>
             <span>{utcClock}</span>
           </div>
         </div>
 
-        {/* Deployment Header */}
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#8f966c]/25 pb-5">
+        {/* Deployment Header — white Inter heading, muted gray subtitle, soft live count pill */}
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div className="flex items-center gap-4">
-            <div className="relative grid size-14 shrink-0 place-items-center border border-[#8f966c]/40 bg-[#10120e]/90 text-[#c9cfa8]">
-              <CornerBrackets tone="olive" />
-              <span
-                aria-hidden="true"
-                className="tactical-radar-ring pointer-events-none absolute size-7 rounded-full border border-[#dc2626]/45"
-              />
-              <span className="relative z-10">{icon}</span>
+            <div className="grid size-13 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#ececea] backdrop-blur-sm">
+              {icon}
             </div>
             <div>
-              <p className="tactical-mono mb-1 flex items-center gap-2 text-[10.5px] font-medium tracking-[0.22em] text-[#8f966c] uppercase">
-                <span>DEPLOYMENT LOG</span>
-                <span className="text-[#dc2626]">//</span>
+              <p className="mb-1 flex items-center gap-2 text-[11px] font-medium tracking-[0.16em] text-[#8c8c8a] uppercase">
+                <span>Deployment log</span>
+                <span className="text-white/25">/</span>
                 <span>{deploymentType}</span>
               </p>
-              <h1 className="tactical-display text-[2.35rem] leading-none text-[#ecece6] uppercase max-[600px]:text-[1.8rem]">
+              <h1 className="text-[28px] leading-tight font-bold tracking-tight text-[#ececea] max-[600px]:text-[24px]">
                 {title}
               </h1>
-              <p className="tactical-mono mt-1.5 text-[11.5px] text-[#8e9183]">{subtitle}</p>
+              <p className="mt-1 text-[14px] text-[#8c8c8a]">{subtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 border border-[#8f966c]/30 bg-[#0d0e0b]/90 px-3.5 py-2">
-            <span className="tactical-blink inline-block size-1.5 rounded-full bg-[#f59e0b]" aria-hidden="true" />
-            <span className="tactical-mono text-[10.5px] font-medium tracking-[0.18em] text-[#b4ba93] uppercase">
-              LIVE FEED · {totalCount} {totalCount === 1 ? 'ENTRY' : 'ENTRIES'}
+          <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur-sm">
+            <span className="eden-status-dot inline-block size-1.5 rounded-full" aria-hidden="true" />
+            <span className="text-[11px] font-medium tracking-[0.12em] text-[#a5a5a2] uppercase tabular-nums">
+              Live feed · {totalCount} {totalCount === 1 ? 'entry' : 'entries'}
             </span>
           </div>
         </header>
@@ -509,22 +506,20 @@ export default function DeploymentLogPage({
         {/* Log Entry Form Panel */}
         <section
           aria-labelledby="log-entry-heading"
-          className="relative border border-[#8f966c]/30 bg-[#0d0e0c]/92 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-[2px] max-[600px]:p-4"
+          className={`${PANEL_SURFACE_CLASS} p-6 max-[600px]:p-4`}
         >
-          <CornerBrackets tone="red" />
-
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
             <div className="flex items-center gap-2.5">
-              <Terminal className="size-4 text-[#dc2626]" aria-hidden="true" />
+              <Terminal className="size-4 text-[#a5a5a2]" aria-hidden="true" />
               <h2
                 id="log-entry-heading"
-                className="tactical-condensed text-lg font-bold tracking-[0.16em] text-[#ecece6] uppercase"
+                className="text-[16px] font-semibold tracking-tight text-[#ececea]"
               >
-                New Checkpoint Log Entry
+                New checkpoint log entry
               </h2>
             </div>
-            <span className="tactical-mono text-[10px] tracking-[0.16em] text-[#8f966c] uppercase">
-              FIELDS MARKED <span className="text-[#ef4444]">*</span> REQUIRED
+            <span className="text-[12px] text-[#8c8c8a]">
+              Fields marked <span className="text-[#ececea]/80">*</span> are required
             </span>
           </div>
 
@@ -534,11 +529,11 @@ export default function DeploymentLogPage({
               <div className="grid content-start gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <FieldLabel htmlFor="passport-id" required>
-                    Passport / ID Number
+                    Passport / ID number
                   </FieldLabel>
                   {isVerifiedCurrent && (
-                    <span className="tactical-mono text-[10px] tracking-[0.14em] text-[#9fb36b] uppercase">
-                      VERIFIED
+                    <span className="text-[11.5px] font-medium text-[#dcdcd8]">
+                      Verified
                     </span>
                   )}
                 </div>
@@ -557,22 +552,22 @@ export default function DeploymentLogPage({
                         void verifyPassport(form.passportId)
                       }
                     }}
-                    className={`${TERMINAL_INPUT_CLASS} uppercase tracking-[0.08em]`}
+                    className={`${FIELD_INPUT_CLASS} uppercase tracking-[0.04em] placeholder:normal-case`}
                   />
                   <Button
                     type="button"
                     variant="outline"
                     disabled={!form.passportId.trim() || isChecking}
                     onClick={() => void verifyPassport(form.passportId)}
-                    className="tactical-mono h-10 shrink-0 cursor-pointer rounded-sm border-[#8f966c]/40 bg-[#141611] px-4 text-[11px] font-semibold tracking-[0.16em] text-[#c7cca8] uppercase hover:border-[#c7cca8]/70 hover:bg-[#1d2018] hover:text-[#ecece6] dark:border-[#8f966c]/40 dark:bg-[#141611]"
+                    className={`${SECONDARY_PILL_BUTTON_CLASS} h-10 shrink-0 px-5`}
                   >
-                    {isChecking ? <Loader2 className="size-3.5 animate-spin" /> : 'VERIFY'}
+                    {isChecking ? <Loader2 className="size-3.5 animate-spin" /> : 'Verify'}
                   </Button>
                 </div>
 
                 {/* Inline Passport Verification Status */}
                 {verification.status === 'checking' && (
-                  <p className="tactical-mono flex items-center gap-2 text-[11px] text-[#d97706]">
+                  <p className="flex items-center gap-2 text-[12px] text-[#8c8c8a]">
                     <Loader2 className="size-3 animate-spin" /> Checking traveler registry for{' '}
                     {verification.passportId}…
                   </p>
@@ -580,17 +575,17 @@ export default function DeploymentLogPage({
                 {verification.status === 'verified' && (
                   <div
                     role="status"
-                    className={`tactical-mono flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-[11px] ${
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[12px] ${
                       verification.traveler.watchFlag
-                        ? 'border-[#dc2626]/60 bg-[#1b0608] text-[#fca5a5]'
-                        : 'border-[#6f7c4a]/45 bg-[#12160d] text-[#d3dcb7]'
+                        ? 'border-rose-300/25 bg-rose-500/[0.08] text-rose-100/90'
+                        : 'border-white/14 bg-white/[0.05] text-[#e9e9e6]'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       {verification.traveler.watchFlag ? (
-                        <ShieldAlert className="size-3.5 shrink-0 text-[#ef4444]" />
+                        <ShieldAlert className="size-3.5 shrink-0 text-rose-300/90" />
                       ) : (
-                        <CheckCircle2 className="size-3.5 shrink-0 text-[#9fb36b]" />
+                        <CheckCircle2 className="size-3.5 shrink-0 text-[#dcdcd8]" />
                       )}
                       <span>
                         <strong>{verification.traveler.fullName}</strong> ·{' '}
@@ -601,8 +596,8 @@ export default function DeploymentLogPage({
                       </span>
                     </div>
                     {verification.traveler.watchFlag && (
-                      <Badge className="tactical-mono rounded-xs border border-[#ef4444]/60 bg-[#dc2626]/20 px-1.5 py-0 text-[9.5px] tracking-[0.16em] text-[#fca5a5] uppercase">
-                        WATCHLIST
+                      <Badge className="rounded-full border border-rose-300/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-rose-200/90 uppercase">
+                        Watchlist
                       </Badge>
                     )}
                   </div>
@@ -610,9 +605,9 @@ export default function DeploymentLogPage({
                 {(verification.status === 'not_found' || verification.status === 'error') && (
                   <p
                     role="alert"
-                    className="tactical-mono flex items-start gap-2 border border-[#dc2626]/45 bg-[#180507] px-3 py-2 text-[11px] text-[#fca5a5]"
+                    className="flex items-start gap-2 rounded-xl border border-rose-300/25 bg-rose-500/[0.08] px-3.5 py-2.5 text-[12px] text-rose-100/90"
                   >
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[#ef4444]" />
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-rose-300/90" />
                     <span>{verification.message}</span>
                   </p>
                 )}
@@ -626,9 +621,9 @@ export default function DeploymentLogPage({
                   <button
                     type="button"
                     onClick={() => update('timestamp', toLocalDateTimeInputValue())}
-                    className="tactical-mono cursor-pointer border-0 bg-transparent p-0 text-[10px] tracking-[0.16em] text-[#d97706] uppercase transition-colors hover:text-[#fbbf24]"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-[11.5px] font-medium text-[#a5a5a2] transition-colors hover:text-[#ececea]"
                   >
-                    SET NOW
+                    Set now
                   </button>
                 </div>
                 <Input
@@ -637,7 +632,7 @@ export default function DeploymentLogPage({
                   required
                   value={form.timestamp}
                   onChange={(e) => update('timestamp', e.target.value)}
-                  className={TERMINAL_INPUT_CLASS}
+                  className={FIELD_INPUT_CLASS}
                 />
               </div>
             </div>
@@ -646,7 +641,7 @@ export default function DeploymentLogPage({
             <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.75fr)_minmax(0,0.75fr)] gap-5 max-[760px]:grid-cols-1">
               <div className="grid content-start gap-2">
                 <FieldLabel htmlFor="location-name" required>
-                  Location Name
+                  Location name
                 </FieldLabel>
                 <Input
                   id="location-name"
@@ -656,7 +651,7 @@ export default function DeploymentLogPage({
                   value={form.locationName}
                   placeholder="Sector / post / station name"
                   onChange={(e) => update('locationName', e.target.value)}
-                  className={TERMINAL_INPUT_CLASS}
+                  className={FIELD_INPUT_CLASS}
                 />
               </div>
 
@@ -674,7 +669,7 @@ export default function DeploymentLogPage({
                   value={form.lat}
                   placeholder="22.5726"
                   onChange={(e) => update('lat', e.target.value)}
-                  className={TERMINAL_INPUT_CLASS}
+                  className={`${FIELD_INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -692,7 +687,7 @@ export default function DeploymentLogPage({
                   value={form.lng}
                   placeholder="88.3639"
                   onChange={(e) => update('lng', e.target.value)}
-                  className={TERMINAL_INPUT_CLASS}
+                  className={`${FIELD_INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
@@ -707,7 +702,7 @@ export default function DeploymentLogPage({
                 value={form.notes}
                 placeholder="Observations, vehicle/document reference, or movement remarks…"
                 onChange={(e) => update('notes', e.target.value)}
-                className="tactical-mono min-h-22 resize-y rounded-sm border-[#2e3328] bg-[#070807] text-[13px] text-[#ecece6] placeholder:text-[#555a4c] focus-visible:border-[#dc2626] focus-visible:ring-1 focus-visible:ring-[#dc2626]/45 focus-visible:shadow-[0_0_12px_rgba(220,38,38,0.18)] dark:border-[#2e3328] dark:bg-[#070807]"
+                className="min-h-24 resize-y rounded-xl border-white/12 bg-black/35 text-[13.5px] text-[#e9e9e6] placeholder:text-[#5a5a58] transition-colors focus-visible:border-white/35 focus-visible:ring-1 focus-visible:ring-white/25 dark:border-white/12 dark:bg-black/35"
               />
             </div>
 
@@ -715,38 +710,38 @@ export default function DeploymentLogPage({
             {(formError || formSuccess) && (
               <div
                 role={formError ? 'alert' : 'status'}
-                className={`tactical-mono flex items-start gap-2.5 border px-3.5 py-2.5 text-[12px] ${
+                className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px] ${
                   formError
-                    ? 'border-[#dc2626]/55 bg-[#1a0507] text-[#fecaca]'
-                    : 'border-[#7c8c50]/55 bg-[#12160c] text-[#dde7c2]'
+                    ? 'border-rose-300/25 bg-rose-500/[0.08] text-rose-100/90'
+                    : 'border-white/14 bg-white/[0.05] text-[#e9e9e6]'
                 }`}
               >
                 {formError ? (
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#ef4444]" />
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-300/90" />
                 ) : (
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#9fb36b]" />
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#dcdcd8]" />
                 )}
                 <span>{formError || formSuccess}</span>
               </div>
             )}
 
             {/* Submit Action Row */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.07] pt-4 max-[600px]:flex-col-reverse max-[600px]:items-stretch">
-              <p className="tactical-mono text-[10.5px] tracking-[0.1em] text-[#7f8373] uppercase">
-                Passport ID is validated against registered traveler records prior to commit.
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-4 max-[600px]:flex-col-reverse max-[600px]:items-stretch">
+              <p className="text-[12px] text-[#8c8c8a]">
+                Passport ID is validated against registered traveler records before saving.
               </p>
               <Button
                 type="submit"
                 disabled={submitting || isChecking}
-                className="tactical-condensed h-10 min-w-44 cursor-pointer rounded-sm border border-[#ef4444]/45 bg-[#991b1b] px-6 text-[15px] font-bold tracking-[0.2em] text-[#f5f5f0] uppercase transition-all hover:bg-[#b91c1c] hover:shadow-[0_0_18px_rgba(220,38,38,0.35)] disabled:opacity-60"
+                className={PRIMARY_PILL_BUTTON_CLASS}
               >
                 {submitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
-                    LOGGING…
+                    Logging…
                   </>
                 ) : (
-                  'LOG ENTRY'
+                  'Log entry'
                 )}
               </Button>
             </div>
@@ -756,20 +751,18 @@ export default function DeploymentLogPage({
         {/* Past Entries Ledger */}
         <section
           aria-labelledby="entries-ledger-heading"
-          className="relative border border-[#8f966c]/30 bg-[#0d0e0c]/92 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-[2px]"
+          className={`${PANEL_SURFACE_CLASS} overflow-hidden`}
         >
-          <CornerBrackets tone="olive" />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-6 py-4 max-[600px]:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4 max-[600px]:px-4">
             <div className="flex items-center gap-2.5">
-              <MapPin className="size-4 text-[#d97706]" aria-hidden="true" />
+              <MapPin className="size-4 text-[#a5a5a2]" aria-hidden="true" />
               <h2
                 id="entries-ledger-heading"
-                className="tactical-condensed text-lg font-bold tracking-[0.16em] text-[#ecece6] uppercase"
+                className="text-[16px] font-semibold tracking-tight text-[#ececea]"
               >
-                Logged Entries — {title}
+                Logged entries — {title}
               </h2>
-              <span className="tactical-mono border border-[#8f966c]/30 bg-[#141610] px-2 py-0.5 text-[10px] tracking-[0.14em] text-[#b4ba93]">
+              <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#a5a5a2] tabular-nums">
                 {totalCount}
               </span>
             </div>
@@ -778,7 +771,7 @@ export default function DeploymentLogPage({
               <form onSubmit={handleFilterSubmit} className="flex items-center gap-1.5">
                 <div className="relative">
                   <Search
-                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#6e735d]"
+                    className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[#6f6f6d]"
                     aria-hidden="true"
                   />
                   <Input
@@ -787,15 +780,15 @@ export default function DeploymentLogPage({
                     placeholder="Filter passport ID"
                     value={filterInput}
                     onChange={(e) => setFilterInput(e.target.value.toUpperCase())}
-                    className="tactical-mono h-8 w-44 rounded-sm border-[#2e3328] bg-[#070807] pl-8 text-[11.5px] text-[#ecece6] uppercase placeholder:normal-case placeholder:text-[#555a4c] focus-visible:border-[#d97706] focus-visible:ring-1 focus-visible:ring-[#d97706]/40 dark:border-[#2e3328] dark:bg-[#070807]"
+                    className="h-8 w-44 rounded-full border-white/12 bg-black/35 pl-8 text-[12px] text-[#e9e9e6] uppercase placeholder:normal-case placeholder:text-[#5a5a58] transition-colors focus-visible:border-white/35 focus-visible:ring-1 focus-visible:ring-white/25 dark:border-white/12 dark:bg-black/35"
                   />
                 </div>
                 <Button
                   type="submit"
                   variant="outline"
-                  className="tactical-mono h-8 cursor-pointer rounded-sm border-[#8f966c]/35 bg-[#141611] px-2.5 text-[10px] tracking-[0.14em] text-[#b4ba93] uppercase hover:bg-[#1e2119] hover:text-[#ecece6] dark:border-[#8f966c]/35 dark:bg-[#141611]"
+                  className={`${SECONDARY_PILL_BUTTON_CLASS} h-8 px-3.5`}
                 >
-                  FILTER
+                  Filter
                 </Button>
                 {appliedFilter && (
                   <Button
@@ -803,7 +796,7 @@ export default function DeploymentLogPage({
                     variant="ghost"
                     onClick={handleClearFilter}
                     aria-label="Clear passport filter"
-                    className="tactical-mono h-8 cursor-pointer rounded-sm px-2 text-[10px] text-[#ef4444] hover:bg-[#dc2626]/10 hover:text-[#fca5a5]"
+                    className="h-8 cursor-pointer rounded-full px-2 text-[#8c8c8a] hover:bg-white/10 hover:text-[#ececea]"
                   >
                     <X className="size-3.5" />
                   </Button>
@@ -815,10 +808,10 @@ export default function DeploymentLogPage({
                 variant="outline"
                 disabled={loadingEntries}
                 onClick={() => void fetchEntries(appliedFilter)}
-                className="tactical-mono h-8 cursor-pointer rounded-sm border-[#8f966c]/35 bg-[#141611] px-3 text-[10px] tracking-[0.14em] text-[#b4ba93] uppercase hover:bg-[#1e2119] hover:text-[#ecece6] dark:border-[#8f966c]/35 dark:bg-[#141611]"
+                className={`${SECONDARY_PILL_BUTTON_CLASS} h-8 px-3.5`}
               >
                 <RefreshCw className={`mr-1.5 size-3 ${loadingEntries ? 'animate-spin' : ''}`} />
-                REFRESH
+                Refresh
               </Button>
             </div>
           </div>
@@ -826,9 +819,9 @@ export default function DeploymentLogPage({
           {entriesError && (
             <div
               role="alert"
-              className="tactical-mono m-5 flex items-center gap-2.5 border border-[#dc2626]/45 bg-[#180507] px-3.5 py-2.5 text-[12px] text-[#fecaca]"
+              className="m-5 flex items-center gap-2.5 rounded-xl border border-rose-300/25 bg-rose-500/[0.08] px-3.5 py-2.5 text-[13px] text-rose-100/90"
             >
-              <AlertTriangle className="size-4 shrink-0 text-[#ef4444]" />
+              <AlertTriangle className="size-4 shrink-0 text-rose-300/90" />
               <span>{entriesError}</span>
             </div>
           )}
@@ -836,17 +829,17 @@ export default function DeploymentLogPage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#8f966c]/20 bg-[#090a08]">
-                  <th className="tactical-small-caps px-5 py-3 text-[11px] font-semibold text-[#8f966c]">
+                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+                  <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
                     Timestamp
                   </th>
-                  <th className="tactical-small-caps px-5 py-3 text-[11px] font-semibold text-[#8f966c]">
-                    Passport / Subject
+                  <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
+                    Passport / subject
                   </th>
-                  <th className="tactical-small-caps px-5 py-3 text-[11px] font-semibold text-[#8f966c]">
-                    Location / Coordinates
+                  <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
+                    Location / coordinates
                   </th>
-                  <th className="tactical-small-caps px-5 py-3 text-[11px] font-semibold text-[#8f966c]">
+                  <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
                     Notes
                   </th>
                 </tr>
@@ -854,17 +847,17 @@ export default function DeploymentLogPage({
               <tbody>
                 {loadingEntries && entries.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="tactical-mono px-5 py-10 text-center text-[12px] text-[#8f966c]">
-                      <Loader2 className="mr-2 inline size-4 animate-spin text-[#d97706]" />
-                      Querying {deploymentType} log feed…
+                    <td colSpan={4} className="px-5 py-10 text-center text-[13px] text-[#8c8c8a]">
+                      <Loader2 className="mr-2 inline size-4 animate-spin text-[#a5a5a2]" />
+                      Loading {title.toLowerCase()} log entries…
                     </td>
                   </tr>
                 ) : entries.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="tactical-mono px-5 py-10 text-center text-[12px] text-[#6d7160]">
+                    <td colSpan={4} className="px-5 py-10 text-center text-[13px] text-[#6f6f6d]">
                       {appliedFilter
-                        ? `NO ${title.toUpperCase()} ENTRIES MATCHING PASSPORT ${appliedFilter}.`
-                        : `NO ENTRIES RECORDED FOR ${title.toUpperCase()}.`}
+                        ? `No ${title.toLowerCase()} entries matching passport ${appliedFilter}.`
+                        : `No entries recorded for ${title.toLowerCase()} yet.`}
                     </td>
                   </tr>
                 ) : (
@@ -873,42 +866,42 @@ export default function DeploymentLogPage({
                     return (
                       <tr
                         key={entry.id}
-                        className="border-b border-white/[0.05] transition-colors hover:bg-[#141711]/75"
+                        className="border-b border-white/[0.06] transition-colors last:border-b-0 hover:bg-white/[0.03]"
                       >
-                        <td className="tactical-mono whitespace-nowrap px-5 py-3.5 align-top text-[12px] text-[#d5d7cc]">
+                        <td className="whitespace-nowrap px-5 py-3.5 align-top text-[12.5px] text-[#dcdcd8] tabular-nums">
                           <div>{ts.date}</div>
-                          {ts.time && <div className="mt-0.5 text-[11px] text-[#8f966c]">{ts.time}</div>}
+                          {ts.time && <div className="mt-0.5 text-[11px] text-[#8c8c8a]">{ts.time}</div>}
                         </td>
                         <td className="px-5 py-3.5 align-top">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="tactical-mono text-[12.5px] font-semibold tracking-[0.06em] text-[#ecece6]">
+                            <span className="text-[13px] font-semibold tracking-[0.02em] text-[#ececea]">
                               {entry.passport_id}
                             </span>
                             {entry.watch_flag && (
-                              <Badge className="tactical-mono rounded-xs border border-[#ef4444]/60 bg-[#dc2626]/20 px-1.5 py-0 text-[9.5px] tracking-[0.14em] text-[#fca5a5] uppercase">
-                                WATCH
+                              <Badge className="rounded-full border border-rose-300/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-rose-200/90 uppercase">
+                                Watch
                               </Badge>
                             )}
                             {entry.journey_status && entry.journey_status !== 'ACTIVE' && (
-                              <Badge className="tactical-mono rounded-xs border border-[#d97706]/50 bg-[#d97706]/15 px-1.5 py-0 text-[9.5px] tracking-[0.14em] text-[#fbbf24] uppercase">
+                              <Badge className="rounded-full border border-white/15 bg-white/[0.07] px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-[#cfcfcc] uppercase">
                                 {entry.journey_status}
                               </Badge>
                             )}
                           </div>
-                          <div className="tactical-mono mt-0.5 text-[11px] text-[#8e9183]">
+                          <div className="mt-0.5 text-[12px] text-[#8c8c8a]">
                             {entry.traveler_name} · {entry.nationality}
                           </div>
                         </td>
                         <td className="px-5 py-3.5 align-top">
-                          <div className="tactical-mono text-[12.5px] text-[#ecece6]">
+                          <div className="text-[13px] text-[#ececea]">
                             {entry.location_name}
                           </div>
-                          <div className="tactical-mono mt-0.5 text-[11px] text-[#9fa580]">
+                          <div className="mt-0.5 text-[11.5px] text-[#8c8c8a] tabular-nums">
                             {formatCoord(entry.lat)}, {formatCoord(entry.lng)}
                           </div>
                         </td>
-                        <td className="tactical-mono max-w-sm px-5 py-3.5 align-top text-[12px] leading-relaxed text-[#b9bbb1]">
-                          {entry.notes ? entry.notes : <span className="text-[#52564a]">—</span>}
+                        <td className="max-w-sm px-5 py-3.5 align-top text-[12.5px] leading-relaxed text-[#a5a5a2]">
+                          {entry.notes ? entry.notes : <span className="text-[#5a5a58]">—</span>}
                         </td>
                       </tr>
                     )
