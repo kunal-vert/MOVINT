@@ -16,8 +16,6 @@ from app.utils.EnumUtili import CheckpointType, EventStatus, JourneyStatus
 
 router = APIRouter(prefix="/CheckpointEvents", tags=["Checkpoint Events"])
 
-_COORD_EPSILON = 1e-5
-
 
 def _enum_value(value: Any) -> Any:
     return value.value if hasattr(value, "value") else value
@@ -46,8 +44,6 @@ def _serialize_event(
         "checkpoint_id": checkpoint.id,
         "deployment_type": _enum_value(checkpoint.checkpoint_type),
         "location_name": checkpoint.location,
-        "lat": checkpoint.lat,
-        "lng": checkpoint.lng,
         "timestamp": _as_utc(event.registered_at),
         "status": _enum_value(event.status),
         "notes": event.notes,
@@ -61,28 +57,17 @@ def _find_or_create_checkpoint(
     *,
     deployment_type: CheckpointType,
     location_name: str,
-    lat: float,
-    lng: float,
 ) -> Checkpoint:
-    candidates = (
+    existing = (
         db.query(Checkpoint)
         .filter(
             Checkpoint.checkpoint_type == deployment_type,
             func.lower(Checkpoint.location) == location_name.lower(),
         )
-        .all()
+        .first()
     )
-
-    for candidate in candidates:
-        if candidate.lat is None or candidate.lng is None:
-            candidate.lat = lat
-            candidate.lng = lng
-            return candidate
-        if (
-            abs(candidate.lat - lat) <= _COORD_EPSILON
-            and abs(candidate.lng - lng) <= _COORD_EPSILON
-        ):
-            return candidate
+    if existing is not None:
+        return existing
 
     is_border_like = deployment_type in {
         CheckpointType.AIRPORT,
@@ -92,8 +77,6 @@ def _find_or_create_checkpoint(
         name=location_name,
         location=location_name,
         checkpoint_type=deployment_type,
-        lat=lat,
-        lng=lng,
         is_entry_point=is_border_like,
         is_exit_point=is_border_like,
         is_active=True,
@@ -150,13 +133,10 @@ def create_checkpoint_event(
             db,
             deployment_type=data.deployment_type,
             location_name=data.location_name,
-            lat=data.lat,
-            lng=data.lng,
         )
         event = CheckpointEvent(
             journey_id=journey.id,
             checkpoint_id=checkpoint.id,
-            officer_id=None,
             registered_at=data.timestamp,
             expected_at=None,
             delay_minutes=0,
