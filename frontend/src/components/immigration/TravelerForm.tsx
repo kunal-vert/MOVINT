@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
-import { AlertTriangle, ArrowLeft, BadgeCheck, Plane, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, Loader2, Plane, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import DateField, { DateTimeField } from './DateField'
 import { Badge } from '@/components/shadcn/badge'
@@ -327,7 +327,8 @@ export default function TravelerForm() {
                   <div className="grid content-start gap-2">
                     <Label htmlFor="gender" className="text-sm text-white/80">Gender</Label>
                     <Select value={form.gender} onValueChange={(value) => update('gender', value ?? 'unknown')}>
-                      <SelectTrigger id="gender" className="h-10 w-full border-white/10 bg-black/35 text-white">
+                      {/* Override SelectTrigger's default data-[size=default]:h-8 so Gender matches Nationality (h-10) */}
+                      <SelectTrigger id="gender" className="h-10 w-full border-white/10 bg-black/35 text-white data-[size=default]:h-10">
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent className="border-white/10 bg-[#0b1116] text-white">
@@ -511,10 +512,24 @@ export default function TravelerForm() {
                 </p>
                 <Button
                   type="submit"
+                  size="lg"
                   disabled={submitting}
-                  className="h-11 min-w-48 bg-cyan-100 px-5 font-semibold text-[#071014] hover:bg-cyan-50"
+                  className="h-11 min-w-52 cursor-pointer rounded-full bg-cyan-100 px-6 text-sm font-semibold text-[#071014] shadow-[0_6px_20px_rgba(165,243,252,0.18)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_10px_28px_rgba(165,243,252,0.35)] active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {submitting ? 'Registering…' : 'Register traveler'}
+                  {submitting ? (
+                    <>
+                      <Loader2 data-icon="inline-start" className="animate-spin" />
+                      Registering…
+                    </>
+                  ) : (
+                    <>
+                      Register traveler
+                      <ArrowRight
+                        data-icon="inline-end"
+                        className="transition-transform duration-200 group-hover/button:translate-x-1"
+                      />
+                    </>
+                  )}
                 </Button>
               </div>
             </form>
