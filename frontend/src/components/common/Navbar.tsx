@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import deploymentPoints from '../deployment/deploymentPoints'
 
@@ -8,6 +9,8 @@ const navigationItems = [
 ]
 
 export default function Navbar() {
+  const [deploymentHovered, setDeploymentHovered] = useState(false)
+
   return (
     <nav
       className="relative z-20 grid min-h-[68px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-2xl border border-[rgb(255_255_255_/_0.07)] bg-[rgb(71_77_80_/_0.1)] px-7 font-medium tracking-[0.025em] text-white max-[600px]:min-h-0 max-[600px]:grid-cols-[1fr_auto] max-[600px]:gap-y-[14px] max-[600px]:px-[18px] max-[600px]:py-[17px]"
@@ -24,7 +27,9 @@ export default function Navbar() {
       <div className="flex items-center justify-center gap-[clamp(24px,4vw,58px)] max-[600px]:col-span-full max-[600px]:justify-between max-[600px]:gap-3">
         {navigationItems.map((item) => (
           <Link
-            className="text-[0.92rem] text-white/80 no-underline transition-colors duration-[160ms] hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-white/80 focus-visible:outline-offset-[5px] max-[600px]:text-[0.82rem]"
+            className={`text-[0.92rem] text-white/80 no-underline transition-[color,opacity] duration-200 ease-[ease] hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-white/80 focus-visible:outline-offset-[5px] max-[600px]:text-[0.82rem] ${
+              deploymentHovered ? 'opacity-40' : 'opacity-100'
+            }`}
             to={item.to}
             key={item.to}
           >
@@ -33,14 +38,22 @@ export default function Navbar() {
         ))}
       </div>
 
-      <div className="group relative justify-self-end max-[600px]:col-start-2 max-[600px]:row-start-1">
+      <div
+        className="group relative justify-self-end max-[600px]:col-start-2 max-[600px]:row-start-1"
+        onMouseEnter={() => setDeploymentHovered(true)}
+        onMouseLeave={() => setDeploymentHovered(false)}
+      >
         <button
           type="button"
-          className="inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-[inherit] text-[0.92rem] text-white/80 transition-colors duration-[160ms] hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-white/80 focus-visible:outline-offset-[5px] max-[600px]:text-[0.82rem]"
+          className="inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-[inherit] text-[0.92rem] text-white transition-colors duration-[160ms] hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-white/80 focus-visible:outline-offset-[5px] max-[600px]:text-[0.82rem]"
           aria-haspopup="true"
         >
           Deployment
-          <PlusIcon className="h-3.5 w-3.5 fill-current" />
+          <PlusIcon
+            className={`h-3.5 w-3.5 fill-current transition-transform duration-200 ease-[ease] ${
+              deploymentHovered ? 'rotate-45' : 'rotate-0'
+            }`}
+          />
         </button>
 
         <div className="invisible pointer-events-none absolute right-0 top-full z-50 w-56 translate-y-1 pt-2 opacity-0 transition-[opacity,transform] duration-150 group-hover:visible group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
