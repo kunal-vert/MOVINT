@@ -12,11 +12,6 @@ class CheckpointType(str, kunalEnum ):
     RAILWAY         = "RAILWAY"
     TOLL            = "TOLL"
 
-class OfficerRole(str, kunalEnum):
-    CHECKPOINT_OFFICER = "CHECKPOINT_OFFICER"
-    CENTRAL_COMMAND    = "CENTRAL_COMMAND"
-    ADMIN              = "ADMIN"
-
 class JourneyStatus(str, kunalEnum):
     ACTIVE    = "ACTIVE"
     COMPLETED = "COMPLETED"
