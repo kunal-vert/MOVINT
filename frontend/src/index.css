@@ -45,6 +45,18 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Shared Eden palette tokens matching Login (EdenSignIn.tsx) */
+  --eden-bg: #030303;
+  --eden-font-sans: 'Inter', system-ui, sans-serif;
+  --eden-text-primary: #ececea;
+  --eden-text-body: #e9e9e6;
+  --eden-text-secondary: #8c8c8a;
+  --eden-text-subtle: #a5a5a2;
+  --eden-text-faint: #6f6f6d;
+  --eden-placeholder: #5a5a58;
+  --eden-btn-bg: #dcdcd8;
+  --eden-btn-fg: #1a1a1a;
 }
 
 html,
@@ -61,11 +73,13 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Eden sign-in background + grain overlay                            */
+/*  Shared Eden backdrop, typography & status indicator                */
+/*  Used by Login (EdenSignIn), CountrySelector, and deployment pages. */
 /* ------------------------------------------------------------------ */
 @layer components {
+  /* Dark base surface with soft layered radial edge glows */
   .eden-bg {
-    background-color: #030303;
+    background-color: var(--eden-bg);
     color-scheme: dark;
     background-image:
       radial-gradient(38% 34% at 3% 38%, rgba(70, 70, 70, 0.40), transparent 70%),
@@ -75,6 +89,7 @@ body {
       radial-gradient(40% 22% at 50% 0%, rgba(40, 40, 40, 0.25), transparent 70%);
   }
 
+  /* Subtle animated fractal-noise grain layered over the starfield */
   .eden-grain::before {
     content: "";
     position: fixed;
@@ -86,142 +101,43 @@ body {
     animation: grain 60s linear infinite;
     background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.85  0 0 0 0 0.85  0 0 0 0 0.85  0 0 0 2.4 -1.0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   }
+
+  /* Clean Inter typography stack shared with EdenSignIn */
+  .eden-font {
+    font-family: var(--eden-font-sans);
+  }
+
+  /* Calm soft-white blinking status dot for deployment banners and counters */
+  .eden-status-dot {
+    background-color: var(--eden-text-body);
+    animation: eden-status-pulse 2.2s ease-in-out infinite;
+  }
 }
 
+/* Slow vertical/horizontal drift for the SVG noise grain texture */
 @keyframes grain {
   to {
     background-position: 256px 512px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .eden-grain::before {
-    animation: none;
-  }
-
-  .tactical-sweep,
-  .tactical-blink,
-  .tactical-radar-ring {
-    animation: none !important;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Tactical ISR deployment theme (scoped to /deployment/* routes)     */
-/* ------------------------------------------------------------------ */
-@layer components {
-  .tactical-surface {
-    background-color: #0a0a0a;
-    background-image:
-      radial-gradient(60% 55% at 50% 45%, rgba(28, 30, 24, 0.28) 0%, rgba(10, 10, 10, 0.92) 72%, #050505 100%);
-  }
-
-  .tactical-grid {
-    background-image:
-      /* Major MGRS-style grid lines (olive/khaki, low opacity) */
-      linear-gradient(to right, rgba(143, 150, 108, 0.085) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(143, 150, 108, 0.085) 1px, transparent 1px),
-      /* Minor subdivisions */
-      linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
-    background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
-    background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px;
-  }
-
-  .tactical-scanlines {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.016) 0px,
-      rgba(255, 255, 255, 0.016) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-  }
-
-  .tactical-vignette {
-    background-image: radial-gradient(
-      ellipse 78% 74% at 50% 48%,
-      transparent 35%,
-      rgba(0, 0, 0, 0.55) 75%,
-      rgba(0, 0, 0, 0.92) 100%
-    );
-  }
-
-  .tactical-sweep {
-    background-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgba(200, 30, 43, 0.03) 65%,
-      rgba(220, 38, 38, 0.14) 98%,
-      rgba(245, 158, 11, 0.16) 100%
-    );
-    animation: tactical-sweep 11s linear infinite;
-  }
-
-  .tactical-blink {
-    animation: tactical-blink 1.8s ease-in-out infinite;
-  }
-
-  .tactical-radar-ring {
-    animation: tactical-radar-ring 4.2s ease-out infinite;
-  }
-
-  .tactical-display {
-    font-family: "Black Ops One", "Barlow Condensed", "Impact", sans-serif;
-    letter-spacing: 0.06em;
-  }
-
-  .tactical-condensed {
-    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
-  }
-
-  .tactical-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  }
-
-  .tactical-small-caps {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.14em;
-  }
-}
-
-@keyframes tactical-sweep {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(100vh);
-    opacity: 0;
-  }
-}
-
-@keyframes tactical-blink {
+/* Gentle opacity + soft white halo pulse for the live status dot */
+@keyframes eden-status-pulse {
   0%, 100% {
-    opacity: 1;
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+    opacity: 0.9;
+    box-shadow: 0 0 7px rgba(233, 233, 230, 0.45);
   }
   50% {
-    opacity: 0.25;
-    box-shadow: 0 0 2px rgba(239, 68, 68, 0.2);
+    opacity: 0.3;
+    box-shadow: 0 0 2px rgba(233, 233, 230, 0.12);
   }
 }
 
-@keyframes tactical-radar-ring {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.45;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
+/* Disable ambient grain and status-dot motion when reduced motion is requested */
+@media (prefers-reduced-motion: reduce) {
+  .eden-grain::before,
+  .eden-status-dot {
+    animation: none;
   }
 }
 
