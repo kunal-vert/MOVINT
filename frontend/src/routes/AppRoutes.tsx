@@ -9,6 +9,7 @@ const Hotel = lazy(() => import('../components/deployment/Hotel'))
 const Railway = lazy(() => import('../components/deployment/Railway'))
 const Toll = lazy(() => import('../components/deployment/Toll'))
 const Border = lazy(() => import('../components/deployment/Border'))
+const Exit = lazy(() => import('../components/deployment/Exit'))
 const CountrySelector = lazy(() => import('../components/auth/CountrySelector'))
 const EdenSignIn = lazy(() => import('../components/auth/EdenSignIn'))
 const TravelerForm = lazy(() => import('../components/immigration/TravelerForm'))
@@ -46,6 +47,7 @@ export default function AppRoutes() {
             <Route path="toll" element={<Toll />} />
             <Route path="airport" element={<TravelerForm />} />
             <Route path="border" element={<Border />} />
+            <Route path="exit" element={<Exit />} />
           </Route>
           <Route path="*" element={<PageNotFound />} />
         </Route>
