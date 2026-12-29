@@ -49,8 +49,6 @@ class CheckpointRead(CheckpointBase):
     id: UUID
     name: str
     checkpoint_type: CheckpointType
-    lat: float | None = None
-    lng: float | None = None
     is_entry_point: bool
     is_exit_point: bool
     is_active: bool
@@ -86,7 +84,6 @@ class CheckpointEventRead(CheckpointEventBase):
     id: UUID
     journey_id: UUID
     checkpoint_id: UUID
-    officer_id: UUID | None
     registered_at: datetime
     delay_minutes: int
     risk_score_snapshot: int | None
@@ -104,8 +101,6 @@ class DeploymentLogCreate(BaseModel):
 
     passport_id: str = Field(min_length=1, max_length=50)
     location_name: str = Field(min_length=1, max_length=50)
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
     timestamp: datetime
     notes: str | None = Field(default=None, max_length=2000)
     deployment_type: CheckpointType
@@ -157,8 +152,6 @@ class DeploymentLogRead(BaseModel):
     checkpoint_id: UUID
     deployment_type: CheckpointType
     location_name: str
-    lat: float | None
-    lng: float | None
     timestamp: datetime
     status: EventStatus
     notes: str | None
