@@ -64,8 +64,6 @@ interface DeploymentLogEntry {
   checkpoint_id: string
   deployment_type: DeploymentCheckpointType
   location_name: string
-  lat: number | null
-  lng: number | null
   timestamp: string
   status: string
   notes: string | null
@@ -81,8 +79,6 @@ interface DeploymentLogListResponse {
 interface FormValues {
   passportId: string
   locationName: string
-  lat: string
-  lng: string
   timestamp: string
   notes: string
 }
@@ -117,8 +113,6 @@ function createInitialForm(): FormValues {
   return {
     passportId: '',
     locationName: '',
-    lat: '',
-    lng: '',
     timestamp: toLocalDateTimeInputValue(),
     notes: '',
   }
@@ -155,11 +149,6 @@ function formatEntryTimestamp(iso: string): { date: string; time: string } {
     date: `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`,
     time: `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`,
   }
-}
-
-function formatCoord(value: number | null): string {
-  if (value === null || Number.isNaN(value)) return '—'
-  return value.toFixed(5)
 }
 
 /* Muted field label rendered in clean Inter typography */
@@ -366,17 +355,6 @@ export default function DeploymentLogPage({
       return
     }
 
-    const parsedLat = Number(form.lat)
-    const parsedLng = Number(form.lng)
-    if (form.lat.trim() === '' || Number.isNaN(parsedLat) || parsedLat < -90 || parsedLat > 90) {
-      setFormError('Latitude must be a valid number between -90 and 90.')
-      return
-    }
-    if (form.lng.trim() === '' || Number.isNaN(parsedLng) || parsedLng < -180 || parsedLng > 180) {
-      setFormError('Longitude must be a valid number between -180 and 180.')
-      return
-    }
-
     const parsedTimestamp = form.timestamp ? new Date(form.timestamp) : null
     if (!parsedTimestamp || Number.isNaN(parsedTimestamp.getTime())) {
       setFormError('Enter a valid timestamp.')
@@ -402,8 +380,6 @@ export default function DeploymentLogPage({
     const payload = {
       passport_id: verifiedTraveler.passportId,
       location_name: locationName,
-      lat: parsedLat,
-      lng: parsedLng,
       timestamp: parsedTimestamp.toISOString(),
       notes: form.notes.trim() || null,
       deployment_type: deploymentType,
@@ -637,59 +613,21 @@ export default function DeploymentLogPage({
               </div>
             </div>
 
-            {/* Row 2: Location Name + Latitude + Longitude */}
-            <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.75fr)_minmax(0,0.75fr)] gap-5 max-[760px]:grid-cols-1">
-              <div className="grid content-start gap-2">
-                <FieldLabel htmlFor="location-name" required>
-                  Location name
-                </FieldLabel>
-                <Input
-                  id="location-name"
-                  type="text"
-                  required
-                  maxLength={50}
-                  value={form.locationName}
-                  placeholder="Sector / post / station name"
-                  onChange={(e) => update('locationName', e.target.value)}
-                  className={FIELD_INPUT_CLASS}
-                />
-              </div>
-
-              <div className="grid content-start gap-2">
-                <FieldLabel htmlFor="location-lat" required>
-                  Latitude
-                </FieldLabel>
-                <Input
-                  id="location-lat"
-                  type="number"
-                  step="any"
-                  min={-90}
-                  max={90}
-                  required
-                  value={form.lat}
-                  placeholder="22.5726"
-                  onChange={(e) => update('lat', e.target.value)}
-                  className={`${FIELD_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
-
-              <div className="grid content-start gap-2">
-                <FieldLabel htmlFor="location-lng" required>
-                  Longitude
-                </FieldLabel>
-                <Input
-                  id="location-lng"
-                  type="number"
-                  step="any"
-                  min={-180}
-                  max={180}
-                  required
-                  value={form.lng}
-                  placeholder="88.3639"
-                  onChange={(e) => update('lng', e.target.value)}
-                  className={`${FIELD_INPUT_CLASS} tabular-nums`}
-                />
-              </div>
+            {/* Row 2: Location Name */}
+            <div className="grid content-start gap-2">
+              <FieldLabel htmlFor="location-name" required>
+                Location name
+              </FieldLabel>
+              <Input
+                id="location-name"
+                type="text"
+                required
+                maxLength={50}
+                value={form.locationName}
+                placeholder="Sector / post / station name"
+                onChange={(e) => update('locationName', e.target.value)}
+                className={FIELD_INPUT_CLASS}
+              />
             </div>
 
             {/* Row 3: Notes */}
@@ -837,7 +775,7 @@ export default function DeploymentLogPage({
                     Passport / subject
                   </th>
                   <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
-                    Location / coordinates
+                    Location
                   </th>
                   <th className="px-5 py-3 text-[11.5px] font-medium text-[#8c8c8a]">
                     Notes
@@ -895,9 +833,6 @@ export default function DeploymentLogPage({
                         <td className="px-5 py-3.5 align-top">
                           <div className="text-[13px] text-[#ececea]">
                             {entry.location_name}
-                          </div>
-                          <div className="mt-0.5 text-[11.5px] text-[#8c8c8a] tabular-nums">
-                            {formatCoord(entry.lat)}, {formatCoord(entry.lng)}
                           </div>
                         </td>
                         <td className="max-w-sm px-5 py-3.5 align-top text-[12.5px] leading-relaxed text-[#a5a5a2]">
