@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.db.models import Checkpoint, CheckpointEvent, Journey, Traveler
+from app.repositories.traveler_repository import get_traveler_by_passport_id
 from app.schemas.checkpoint import (
     DeploymentLogCreate,
     DeploymentLogListResponse,
@@ -96,11 +97,7 @@ def create_checkpoint_event(
     db: Session = Depends(get_db),
 ):
     """Log a CheckpointEvent for an existing traveler at a deployment location."""
-    traveler = (
-        db.query(Traveler)
-        .filter(Traveler.passport_id == data.passport_id)
-        .first()
-    )
+    traveler = get_traveler_by_passport_id(db, data.passport_id)
     if traveler is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
