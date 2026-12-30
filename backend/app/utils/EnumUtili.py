@@ -1,9 +1,9 @@
-from enum import Enum as kunalEnum
+from enum import Enum
 
 
 
 
-class CheckpointType(str, kunalEnum ):
+class CheckpointType(str, Enum):
     AIRPORT         = "AIRPORT"
     BORDER_POST     = "BORDER_POST"
     POLICE_POST     = "POLICE_POST"
@@ -12,28 +12,28 @@ class CheckpointType(str, kunalEnum ):
     RAILWAY         = "RAILWAY"
     TOLL            = "TOLL"
 
-class JourneyStatus(str, kunalEnum):
+class JourneyStatus(str, Enum):
     ACTIVE    = "ACTIVE"
     COMPLETED = "COMPLETED"
     OVERDUE   = "OVERDUE"
     FLAGGED   = "FLAGGED"
 
 
-class PermitType(str, kunalEnum):
+class PermitType(str, Enum):
     ILP             = "ILP"
     RAP             = "RAP"
     TOURIST_VISA    = "TOURIST_VISA"
     RESEARCH_PERMIT = "RESEARCH_PERMIT"
 
 
-class EventStatus(str, kunalEnum):
+class EventStatus(str, Enum):
     NORMAL   = "NORMAL"
     FLAGGED  = "FLAGGED"
     DETAINED = "DETAINED"
     CLEARED  = "CLEARED"
  
  
-class IncidentType(str, kunalEnum):
+class IncidentType(str, Enum):
     DOCUMENT_ISSUE  = "DOCUMENT_ISSUE"
     RESTRICTED_ZONE = "RESTRICTED_ZONE"
     BEHAVIOR        = "BEHAVIOR"
@@ -42,14 +42,14 @@ class IncidentType(str, kunalEnum):
     PERMIT_EXPIRED  = "PERMIT_EXPIRED"
  
  
-class IncidentSeverity(str, kunalEnum):
+class IncidentSeverity(str, Enum):
     LOW      = "LOW"
     MEDIUM   = "MEDIUM"
     HIGH     = "HIGH"
     CRITICAL = "CRITICAL"
  
  
-class AlertType(str, kunalEnum):
+class AlertType(str, Enum):
     OVERDUE           = "OVERDUE"
     MISSING           = "MISSING"
     HIGH_RISK         = "HIGH_RISK"
@@ -58,7 +58,7 @@ class AlertType(str, kunalEnum):
     ZONE_VIOLATION    = "ZONE_VIOLATION"
  
  
-class AlertSeverity(str, kunalEnum):
+class AlertSeverity(str, Enum):
     INFO     = "INFO"
     WARNING  = "WARNING"
     CRITICAL = "CRITICAL"
