@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, time, timezone
 from math import ceil
 from typing import Any
@@ -5,10 +6,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.database import get_db
 from app.db.models import Checkpoint, Journey, Permit, Traveler
+from app.repositories.traveler_repository import get_traveler_by_passport_id
 from app.schemas.traveler_schemas import (
     RegisterTravelerRequest,
     RegisterTravelerResponse,
@@ -18,6 +20,7 @@ from app.schemas.traveler_schemas import (
 from app.utils.EnumUtili import JourneyStatus
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/Immigration", tags=["Registration"])
 
 
@@ -29,7 +32,10 @@ def _enum_value(value: Any) -> Any:
 def _traveler_details(traveler: Traveler) -> dict[str, Any]:
     journeys = sorted(
         traveler.journeys,
-        key=lambda journey: journey.entered_at or datetime.min,
+        key=lambda journey: (
+            journey.entered_at or datetime.min,
+            journey.created_at or datetime.min,
+        ),
         reverse=True,
     )
     permits = sorted(
@@ -45,8 +51,6 @@ def _traveler_details(traveler: Traveler) -> dict[str, Any]:
             "nationality": traveler.nationality,
             "date_of_birth": traveler.date_of_birth,
             "gender": traveler.gender,
-            "occupation": traveler.occupation,
-            "visa_type": traveler.visa_type,
             "visa_number": traveler.visa_number,
             "photo_url": traveler.photo_url,
             "watch_flag": traveler.watch_flag,
@@ -57,6 +61,9 @@ def _traveler_details(traveler: Traveler) -> dict[str, Any]:
             {
                 "id": journey.id,
                 "status": _enum_value(journey.status),
+                "visa_type": journey.visa_type,
+                "occupation": journey.occupation,
+                "criminal_record_at_entry": journey.criminal_record_at_entry,
                 "current_risk_score": journey.current_risk_score,
                 "entry_checkpoint_id": journey.entry_checkpoint_id,
                 "exit_checkpoint_id": journey.exit_checkpoint_id,
@@ -147,8 +154,6 @@ def Immigration_reg(data: RegisterTravelerRequest, db: Session = Depends(get_db)
                 full_name=data.full_name,
                 date_of_birth=datetime.combine(data.date_of_birth, time.min),
                 gender=data.gender,
-                occupation=data.occupation,
-                visa_type=data.visa_type,
                 visa_number=data.visa_number,
                 photo_url=data.photo_url,
                 watch_flag=data.watch_flag,
@@ -156,12 +161,20 @@ def Immigration_reg(data: RegisterTravelerRequest, db: Session = Depends(get_db)
             )
             db.add(traveler)
             db.flush()
+        else:
+            traveler.visa_number = data.visa_number
+            traveler.watch_flag = data.watch_flag
+            traveler.criminal_record = data.criminal_record
+            traveler.photo_url = data.photo_url
 
-        now = datetime.now(timezone.utc)
+        # Journey.entered_at is stored as naive UTC (DateTime without timezone).
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         journey = Journey(
             traveler_id=traveler.id,
             entry_checkpoint_id=checkpoint.id,
             visa_type=data.visa_type,
+            occupation=data.occupation,
+            criminal_record_at_entry=data.criminal_record,
             status=JourneyStatus.ACTIVE,
             current_risk_score=0,
             entered_at=now,
@@ -182,22 +195,44 @@ def Immigration_reg(data: RegisterTravelerRequest, db: Session = Depends(get_db)
             permitted_states=data.permit_permitted_states,
         )
         db.add(permit)
+        traveler_id = traveler.id
+        journey_id = journey.id
         db.commit()
-        db.refresh(traveler)
-        db.refresh(journey)
-        db.refresh(permit)
     except IntegrityError as exc:
         db.rollback()
+        pgcode = getattr(exc.orig, "pgcode", None)
+        if pgcode == "23505":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A traveler with this passport or visa is already registered",
+            ) from exc
+        logger.exception("Database integrity error during traveler registration")
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A traveler with this passport or visa is already registered",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Registration failed due to a database integrity error",
         ) from exc
     except Exception as exc:
         db.rollback()
+        logger.exception("Unexpected error during traveler registration")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Registration failed",
         ) from exc
+
+    loaded_traveler = (
+        db.query(Traveler)
+        .options(
+            selectinload(Traveler.journeys),
+            selectinload(Traveler.permits),
+        )
+        .filter(Traveler.id == traveler_id)
+        .one()
+    )
+    created_journey = next(
+        (item for item in loaded_traveler.journeys if item.id == journey_id),
+        None,
+    )
+    initial_risk_score = created_journey.current_risk_score if created_journey else 0
 
     return {
         "message": "Returning traveler registered successfully"
@@ -205,8 +240,8 @@ def Immigration_reg(data: RegisterTravelerRequest, db: Session = Depends(get_db)
         else "New traveler registered successfully",
         "is_returning_traveler": is_returning_traveler,
         "past_journey_count": past_journey_count,
-        "initial_risk_score": journey.current_risk_score,
-        **_traveler_details(traveler),
+        "initial_risk_score": initial_risk_score,
+        **_traveler_details(loaded_traveler),
     }
 
 
@@ -218,89 +253,102 @@ def Immigration_view(
     journey_status: JourneyStatus | None = Query(
         default=None,
         alias="status",
-        description="Filter by journey status: ACTIVE, COMPLETED, OVERDUE, FLAGGED",
+        description="Filter by latest journey status: ACTIVE, COMPLETED, OVERDUE, FLAGGED",
     ),
     nationality: str | None = Query(default=None, min_length=1),
     watch_flag: bool | None = Query(default=None),
 ):
     """Return travelers ordered by most recent journey, with optional filters."""
-    latest_journey_time = (
+    ranked_journeys = (
         db.query(
             Journey.traveler_id.label("traveler_id"),
-            func.max(Journey.entered_at).label("latest_entered_at"),
-            func.count(Journey.id).label("total_journeys"),
+            Journey.status.label("status"),
+            Journey.current_risk_score.label("current_risk_score"),
+            Journey.entered_at.label("entered_at"),
+            Journey.expected_exit_at.label("expected_exit_at"),
+            func.row_number()
+            .over(
+                partition_by=Journey.traveler_id,
+                order_by=(
+                    desc(Journey.entered_at),
+                    desc(Journey.created_at),
+                    desc(Journey.id),
+                ),
+            )
+            .label("rn"),
+            func.count(Journey.id)
+            .over(partition_by=Journey.traveler_id)
+            .label("total_journeys"),
         )
-        .group_by(Journey.traveler_id)
+        .subquery()
+    )
+    latest_journey = (
+        db.query(ranked_journeys)
+        .filter(ranked_journeys.c.rn == 1)
         .subquery()
     )
 
     query = db.query(
         Traveler,
-        latest_journey_time.c.latest_entered_at,
-        latest_journey_time.c.total_journeys,
+        latest_journey.c.status,
+        latest_journey.c.current_risk_score,
+        latest_journey.c.total_journeys,
+        latest_journey.c.entered_at,
+        latest_journey.c.expected_exit_at,
     ).outerjoin(
-        latest_journey_time,
-        Traveler.id == latest_journey_time.c.traveler_id,
+        latest_journey,
+        Traveler.id == latest_journey.c.traveler_id,
     )
 
     if journey_status is not None:
-        matching_travelers = (
-            db.query(Journey.traveler_id)
-            .filter(Journey.status == journey_status)
-            .distinct()
-            .subquery()
-        )
-        query = query.join(
-            matching_travelers,
-            Traveler.id == matching_travelers.c.traveler_id,
-        )
-    if nationality:
-        query = query.filter(Traveler.nationality.ilike(f"%{nationality.strip()}%"))
+        query = query.filter(latest_journey.c.status == journey_status)
+    cleaned_nationality = nationality.strip() if nationality else ""
+    if cleaned_nationality:
+        query = query.filter(Traveler.nationality.ilike(f"%{cleaned_nationality}%"))
     if watch_flag is not None:
         query = query.filter(Traveler.watch_flag.is_(watch_flag))
 
     total_count = query.count()
     results = (
-        query.order_by(desc(latest_journey_time.c.latest_entered_at).nullslast())
+        query.order_by(
+            desc(latest_journey.c.entered_at).nullslast(),
+            desc(Traveler.created_at),
+            Traveler.id.asc(),
+        )
         .offset((page - 1) * per_page)
         .limit(per_page)
         .all()
     )
 
-    traveler_ids = [traveler.id for traveler, _, _ in results]
-    latest_journeys: dict[Any, Journey] = {}
-    if traveler_ids:
-        journeys = (
-            db.query(Journey)
-            .filter(Journey.traveler_id.in_(traveler_ids))
-            .order_by(desc(Journey.entered_at), desc(Journey.created_at))
-            .all()
-        )
-        for journey in journeys:
-            latest_journeys.setdefault(journey.traveler_id, journey)
-
-    travelers = []
-    for traveler, latest_entered_at, total_journeys in results:
-        latest = latest_journeys.get(traveler.id)
-        travelers.append(
-            {
-                "passport_id": traveler.passport_id,
-                "full_name": traveler.full_name,
-                "nationality": traveler.nationality,
-                "watch_flag": traveler.watch_flag,
-                "criminal_record": traveler.criminal_record,
-                "current_journey_status": _enum_value(latest.status) if latest else None,
-                "current_risk_score": latest.current_risk_score if latest else None,
-                "total_journeys": total_journeys or 0,
-                "entered_at": latest_entered_at,
-                "expected_exit_at": latest.expected_exit_at if latest else None,
-            }
-        )
+    travelers = [
+        {
+            "passport_id": traveler.passport_id,
+            "full_name": traveler.full_name,
+            "nationality": traveler.nationality,
+            "watch_flag": traveler.watch_flag,
+            "criminal_record": traveler.criminal_record,
+            "current_journey_status": _enum_value(latest_status)
+            if latest_status is not None
+            else None,
+            "current_risk_score": latest_risk_score,
+            "total_journeys": total_journeys or 0,
+            "entered_at": latest_entered_at,
+            "expected_exit_at": latest_expected_exit_at,
+        }
+        for (
+            traveler,
+            latest_status,
+            latest_risk_score,
+            total_journeys,
+            latest_entered_at,
+            latest_expected_exit_at,
+        ) in results
+    ]
 
     return {
         "total_count": total_count,
         "pages": ceil(total_count / per_page) if total_count else 0,
-        "per_pages": per_page,
+        "per_page": per_page,
         "travelers": travelers,
     }
 
@@ -309,10 +357,8 @@ def Immigration_view(
 def Immigration_view_by_passport(passport_id: str, db: Session = Depends(get_db)):
     """Return one traveler and their journey/permit history by passport ID."""
     normalized_passport_id = passport_id.strip().upper()
-    traveler = (
-        db.query(Traveler)
-        .filter(Traveler.passport_id == normalized_passport_id)
-        .first()
+    traveler = get_traveler_by_passport_id(
+        db, normalized_passport_id, load_relations=True
     )
     if traveler is None:
         raise HTTPException(
