@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     func,
     text,
+    Boolean
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -46,6 +47,9 @@ class Journey(Base):
     )
     visa_type: Mapped[str] = mapped_column(String(100), nullable=False)
     occupation: Mapped[str] = mapped_column(String(50), nullable=False)
+    criminal_record_at_entry: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     status: Mapped[JourneyStatus] = mapped_column(
         SQLAlchemyEnum(JourneyStatus, name="journey_status"),
         nullable=False,
