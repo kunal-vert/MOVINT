@@ -29,8 +29,6 @@ class Traveler(Base):
     gender: Mapped[str | None] = mapped_column(
         String(15), nullable=True, default="unknown"
     )
-    occupation: Mapped[str] = mapped_column(String(50), nullable=False)
-    visa_type: Mapped[str] = mapped_column(String(100), nullable=False)
     visa_number: Mapped[str | None] = mapped_column(
         String(100), unique=True, nullable=True
     )
