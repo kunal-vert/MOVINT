@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-from typing import Any
+
 from uuid import UUID
 
 from pydantic import (
@@ -11,6 +11,7 @@ from pydantic import (
     Field,
     field_validator,
     model_validator,
+    ValidationInfo
 )
 
 from app.utils.EnumUtili import JourneyStatus
@@ -69,7 +70,7 @@ class RegisterTravelerRequest(BaseModel):
 
     @field_validator("nationality", "full_name", "occupation", "visa_type")
     @classmethod
-    def strip_and_validate_text(cls, value: str, info: Any) -> str:
+    def strip_and_validate_text(cls, value: str, info: ValidationInfo) -> str:
         value = value.strip()
         limits = {
             "nationality": (2, 30),
@@ -93,12 +94,21 @@ class RegisterTravelerRequest(BaseModel):
             raise ValueError("Traveler must be at least 18 years old")
         return value
 
+    @field_validator("visa_number", "photo_url", "permit_type", "permit_issued_by")
+    @classmethod
+    def blank_optional_text_to_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
     @field_validator("expected_exit_at")
     @classmethod
     def exit_must_be_in_future(cls, value: datetime) -> datetime:
-        if _utc_comparable(value) <= datetime.now(timezone.utc):
+        normalized = _utc_comparable(value)
+        if normalized <= datetime.now(timezone.utc):
             raise ValueError("expected_exit_at must be a future datetime")
-        return value
+        return normalized
 
     @field_validator("permit_valid_from", "permit_valid_to")
     @classmethod
@@ -123,8 +133,6 @@ class TravelerOut(BaseModel):
     nationality: str
     date_of_birth: datetime
     gender: str | None
-    occupation: str
-    visa_type: str
     visa_number: str | None
     photo_url: str | None
     watch_flag: bool
@@ -135,29 +143,28 @@ class TravelerOut(BaseModel):
 class PermitOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: UUID | None = None
+    id: UUID
     journey_id: UUID | None = None
     type: str | None
     occupation: str = Field(
         validation_alias=AliasChoices("occupation", "Permit_Occupation")
     )
     issued_by: str | None
-    valid_from: datetime = Field(
-        validation_alias=AliasChoices("valid_from", "permit_valid_from")
-    )
-    valid_to: datetime = Field(
-        validation_alias=AliasChoices("valid_to", "permit_valid_to")
-    )
+    valid_from: datetime
+    valid_to: datetime
     permitted_states: list[str] | None
 
 
 class JourneyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: UUID | None = None
+    id: UUID
     status: JourneyStatus
+    visa_type: str
+    occupation: str
+    criminal_record_at_entry: bool
     current_risk_score: int
-    entry_checkpoint_id: UUID | None = None
+    entry_checkpoint_id: UUID
     exit_checkpoint_id: UUID | None = None
     entered_at: datetime
     exited_at: datetime | None
@@ -199,6 +206,6 @@ class TravelerListResponse(BaseModel):
 
     total_count: int
     pages: int
-    per_pages: int
+    per_page: int
     travelers: list[TravelerSummary]
     # people: int
