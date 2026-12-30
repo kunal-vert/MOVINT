@@ -27,6 +27,7 @@ type FormValues = {
   photoUrl: string
   criminalRecord: boolean
   watchFlag: boolean
+  entryCheckpointId: string
   occupation: string
   visaType: string
   visaNumber: string
@@ -37,6 +38,8 @@ type FormValues = {
   permitValidToDate: string
   permitValidToTime: string
   permitPermittedStates: string
+  expectedExitDate: string
+  expectedExitTime: string
 }
 
 const initialValues: FormValues = {
@@ -48,6 +51,7 @@ const initialValues: FormValues = {
   photoUrl: '',
   criminalRecord: false,
   watchFlag: false,
+  entryCheckpointId: '',
   occupation: '',
   visaType: '',
   visaNumber: '',
@@ -58,6 +62,8 @@ const initialValues: FormValues = {
   permitValidToDate: '',
   permitValidToTime: '',
   permitPermittedStates: '',
+  expectedExitDate: '',
+  expectedExitTime: '',
 }
 
 interface TextFieldProps {
@@ -164,6 +170,12 @@ export default function TravelerForm() {
     setError('')
     setSuccess('')
 
+    const checkpointId = form.entryCheckpointId.trim()
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(checkpointId)) {
+      setError('Enter a valid UUID for the active Airport entry checkpoint.')
+      return
+    }
+
     const birthDate = form.dateOfBirth ? new Date(`${form.dateOfBirth}T12:00:00`) : null
     if (!birthDate || birthDate > latestAdultBirthDate) {
       setError('Traveler must be at least 18 years old.')
@@ -172,12 +184,17 @@ export default function TravelerForm() {
 
     const validFrom = localDateTime(form.permitValidFromDate, form.permitValidFromTime)
     const validTo = localDateTime(form.permitValidToDate, form.permitValidToTime)
-    if (!validFrom || !validTo) {
-      setError('Complete all permit date and time fields.')
+    const expectedExit = localDateTime(form.expectedExitDate, form.expectedExitTime)
+    if (!validFrom || !validTo || !expectedExit) {
+      setError('Complete all permit and expected exit date and time fields.')
       return
     }
     if (validTo <= validFrom) {
       setError('Permit valid-to must be after permit valid-from.')
+      return
+    }
+    if (expectedExit <= new Date()) {
+      setError('Expected exit must be in the future.')
       return
     }
 
@@ -190,6 +207,7 @@ export default function TravelerForm() {
       photo_url: form.photoUrl.trim() || null,
       watch_flag: form.watchFlag,
       criminal_record: form.criminalRecord,
+      entry_checkpoint_id: checkpointId,
       occupation: form.occupation.trim(),
       visa_type: form.visaType.trim(),
       visa_number: form.visaNumber.trim() || null,
@@ -198,6 +216,7 @@ export default function TravelerForm() {
       permit_valid_from: toIsoDateTime(form.permitValidFromDate, form.permitValidFromTime),
       permit_valid_to: toIsoDateTime(form.permitValidToDate, form.permitValidToTime),
       permit_permitted_states: splitStates(form.permitPermittedStates),
+      expected_exit_at: toIsoDateTime(form.expectedExitDate, form.expectedExitTime),
     }
 
     const configuredApiBase = import.meta.env.VITE_API_BASE_URL
@@ -262,7 +281,7 @@ export default function TravelerForm() {
           <CardHeader className="gap-2 border-b border-white/[0.07] px-6 py-5 max-[600px]:px-4">
             <CardTitle className="text-lg tracking-wide text-white">Registration record</CardTitle>
             <CardDescription className="max-w-3xl text-sm leading-relaxed text-white/50">
-              Enter the traveler, visa, and permit details required for registration. Required fields are marked with *.
+              Enter the traveler, journey, visa, and permit details required to open an active airport journey. Required fields are marked with *.
             </CardDescription>
           </CardHeader>
 
@@ -371,6 +390,32 @@ export default function TravelerForm() {
                       </Label>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <Separator className="bg-white/[0.08]" />
+
+              <section className="grid gap-4" aria-labelledby="journey-section-title">
+                <SectionHeading id="journey-section-title" title="Airport journey" description="The entry checkpoint and planned exit details for this active journey." />
+                <div className="grid grid-cols-2 gap-x-5 gap-y-5 max-[700px]:grid-cols-1">
+                  <TextField
+                    id="entry-checkpoint-id"
+                    label="Airport entry checkpoint ID"
+                    value={form.entryCheckpointId}
+                    onChange={(value) => update('entryCheckpointId', value)}
+                    required
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    helper="Use the UUID of an active checkpoint marked as an entry point. The backend currently has no checkpoint-list endpoint."
+                  />
+                  <DateTimeField
+                    id="expected-exit"
+                    label="Expected exit"
+                    value={form.expectedExitDate}
+                    onChange={(value) => update('expectedExitDate', value)}
+                    time={form.expectedExitTime}
+                    onTimeChange={(value) => update('expectedExitTime', value)}
+                    required
+                  />
                 </div>
               </section>
 
