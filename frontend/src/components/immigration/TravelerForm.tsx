@@ -27,7 +27,6 @@ type FormValues = {
   photoUrl: string
   criminalRecord: boolean
   watchFlag: boolean
-  entryCheckpointId: string
   occupation: string
   visaType: string
   visaNumber: string
@@ -38,9 +37,6 @@ type FormValues = {
   permitValidToDate: string
   permitValidToTime: string
   permitPermittedStates: string
-  declaredStates: string
-  expectedExitDate: string
-  expectedExitTime: string
 }
 
 const initialValues: FormValues = {
@@ -52,7 +48,6 @@ const initialValues: FormValues = {
   photoUrl: '',
   criminalRecord: false,
   watchFlag: false,
-  entryCheckpointId: '',
   occupation: '',
   visaType: '',
   visaNumber: '',
@@ -63,9 +58,6 @@ const initialValues: FormValues = {
   permitValidToDate: '',
   permitValidToTime: '',
   permitPermittedStates: '',
-  declaredStates: '',
-  expectedExitDate: '',
-  expectedExitTime: '',
 }
 
 interface TextFieldProps {
@@ -172,12 +164,6 @@ export default function TravelerForm() {
     setError('')
     setSuccess('')
 
-    const checkpointId = form.entryCheckpointId.trim()
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(checkpointId)) {
-      setError('Enter a valid UUID for the active Airport entry checkpoint.')
-      return
-    }
-
     const birthDate = form.dateOfBirth ? new Date(`${form.dateOfBirth}T12:00:00`) : null
     if (!birthDate || birthDate > latestAdultBirthDate) {
       setError('Traveler must be at least 18 years old.')
@@ -186,17 +172,12 @@ export default function TravelerForm() {
 
     const validFrom = localDateTime(form.permitValidFromDate, form.permitValidFromTime)
     const validTo = localDateTime(form.permitValidToDate, form.permitValidToTime)
-    const expectedExit = localDateTime(form.expectedExitDate, form.expectedExitTime)
-    if (!validFrom || !validTo || !expectedExit) {
-      setError('Complete all permit and expected exit date and time fields.')
+    if (!validFrom || !validTo) {
+      setError('Complete all permit date and time fields.')
       return
     }
     if (validTo <= validFrom) {
       setError('Permit valid-to must be after permit valid-from.')
-      return
-    }
-    if (expectedExit <= new Date()) {
-      setError('Expected exit must be in the future.')
       return
     }
 
@@ -209,7 +190,6 @@ export default function TravelerForm() {
       photo_url: form.photoUrl.trim() || null,
       watch_flag: form.watchFlag,
       criminal_record: form.criminalRecord,
-      entry_checkpoint_id: checkpointId,
       occupation: form.occupation.trim(),
       visa_type: form.visaType.trim(),
       visa_number: form.visaNumber.trim() || null,
@@ -218,8 +198,6 @@ export default function TravelerForm() {
       permit_valid_from: toIsoDateTime(form.permitValidFromDate, form.permitValidFromTime),
       permit_valid_to: toIsoDateTime(form.permitValidToDate, form.permitValidToTime),
       permit_permitted_states: splitStates(form.permitPermittedStates),
-      declared_states: splitStates(form.declaredStates),
-      expected_exit_at: toIsoDateTime(form.expectedExitDate, form.expectedExitTime),
     }
 
     const configuredApiBase = import.meta.env.VITE_API_BASE_URL
@@ -284,7 +262,7 @@ export default function TravelerForm() {
           <CardHeader className="gap-2 border-b border-white/[0.07] px-6 py-5 max-[600px]:px-4">
             <CardTitle className="text-lg tracking-wide text-white">Registration record</CardTitle>
             <CardDescription className="max-w-3xl text-sm leading-relaxed text-white/50">
-              Enter the traveler, permit, and journey details required to open an active airport journey. Required fields are marked with *.
+              Enter the traveler, visa, and permit details required for registration. Required fields are marked with *.
             </CardDescription>
           </CardHeader>
 
@@ -348,14 +326,27 @@ export default function TravelerForm() {
                     required
                   />
                   <TextField
-                    id="photo-url"
-                    label="Photo URL or path"
-                    value={form.photoUrl}
-                    onChange={(value) => update('photoUrl', value)}
-                    maxLength={2000}
-                    placeholder="https://… or a stored image path"
-                    helper="Optional. The backend stores this as a text path."
+                    id="occupation"
+                    label="Occupation"
+                    value={form.occupation}
+                    onChange={(value) => update('occupation', value)}
+                    minLength={2}
+                    maxLength={50}
+                    required
+                    placeholder="Occupation"
+                    helper="Also used as the permit occupation in the current API."
                   />
+                  <div className="min-[701px]:col-span-2">
+                    <TextField
+                      id="photo-url"
+                      label="Photo URL or path"
+                      value={form.photoUrl}
+                      onChange={(value) => update('photoUrl', value)}
+                      maxLength={2000}
+                      placeholder="https://… or a stored image path"
+                      helper="Optional. The backend stores this as a text path."
+                    />
+                  </div>
                   <div className="grid grid-cols-2 gap-3 max-[700px]:col-span-1 max-[700px]:grid-cols-1 min-[701px]:col-span-2">
                     <div className="flex min-h-10 items-center gap-3 rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2">
                       <Checkbox
@@ -380,52 +371,6 @@ export default function TravelerForm() {
                       </Label>
                     </div>
                   </div>
-                </div>
-              </section>
-
-              <Separator className="bg-white/[0.08]" />
-
-              <section className="grid gap-4" aria-labelledby="journey-section-title">
-                <SectionHeading id="journey-section-title" title="Airport journey" description="The checkpoint and planned exit details for this active journey." />
-                <div className="grid grid-cols-2 gap-x-5 gap-y-5 max-[700px]:grid-cols-1">
-                  <div className="grid content-start gap-2 min-[701px]:col-span-2">
-                    <TextField
-                      id="entry-checkpoint-id"
-                      label="Airport entry checkpoint ID"
-                      value={form.entryCheckpointId}
-                      onChange={(value) => update('entryCheckpointId', value)}
-                      required
-                      placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      helper="Use the UUID of an active checkpoint marked as an entry point. The backend currently has no checkpoint-list endpoint."
-                    />
-                  </div>
-                  <TextField
-                    id="occupation"
-                    label="Occupation"
-                    value={form.occupation}
-                    onChange={(value) => update('occupation', value)}
-                    minLength={2}
-                    maxLength={50}
-                    required
-                    placeholder="Occupation"
-                    helper="Also used as the permit occupation in the current API."
-                  />
-                  <DateTimeField
-                    id="expected-exit"
-                    label="Expected exit"
-                    value={form.expectedExitDate}
-                    onChange={(value) => update('expectedExitDate', value)}
-                    time={form.expectedExitTime}
-                    onTimeChange={(value) => update('expectedExitTime', value)}
-                    required
-                  />
-                  <TextareaField
-                    id="declared-states"
-                    label="Declared states"
-                    value={form.declaredStates}
-                    onChange={(value) => update('declaredStates', value)}
-                    helper="Optional. Separate multiple states with commas or new lines."
-                  />
                 </div>
               </section>
 
@@ -486,13 +431,15 @@ export default function TravelerForm() {
                     onTimeChange={(value) => update('permitValidToTime', value)}
                     required
                   />
-                  <TextareaField
-                    id="permit-permitted-states"
-                    label="Permit permitted states"
-                    value={form.permitPermittedStates}
-                    onChange={(value) => update('permitPermittedStates', value)}
-                    helper="Optional. Separate multiple states with commas or new lines."
-                  />
+                  <div className="min-[701px]:col-span-2">
+                    <TextareaField
+                      id="permit-permitted-states"
+                      label="Permit permitted states"
+                      value={form.permitPermittedStates}
+                      onChange={(value) => update('permitPermittedStates', value)}
+                      helper="Optional. Separate multiple states with commas or new lines."
+                    />
+                  </div>
                 </div>
               </section>
 
