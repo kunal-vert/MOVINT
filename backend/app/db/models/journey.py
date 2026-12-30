@@ -45,6 +45,7 @@ class Journey(Base):
         UUID(as_uuid=True), ForeignKey("checkpoint.id"), nullable=True
     )
     visa_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    occupation: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[JourneyStatus] = mapped_column(
         SQLAlchemyEnum(JourneyStatus, name="journey_status"),
         nullable=False,
