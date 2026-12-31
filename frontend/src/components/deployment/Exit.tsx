@@ -147,7 +147,7 @@ export default function Exit() {
 
         <Card className="border-white/10 bg-[#0b1014]/95 text-white shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
           <CardHeader className="gap-2 border-b border-white/[0.07] px-6 py-5 max-[600px]:px-4">
-            <CardTitle className="text-lg tracking-wide text-white">Registration record</CardTitle>
+            <CardTitle className="text-lg tracking-wide text-white">Departure record</CardTitle>
             <CardDescription className="max-w-3xl text-sm leading-relaxed text-white/50">
               Record the traveler&apos;s departure details to close out their active visit. Required fields are marked with *.
             </CardDescription>
