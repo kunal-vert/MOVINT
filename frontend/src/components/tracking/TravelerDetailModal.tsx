@@ -17,7 +17,7 @@ import PermitsSection from './detail/PermitsSection'
 import TravelerAnalysisPanel from './detail/TravelerAnalysisPanel'
 import TravelerBioSection from './detail/TravelerBioSection'
 import { getInitials } from './formatters'
-import type { MockTravelerRecord, TravelerDetailsResponse } from './types'
+import type { MockTravelerRecord, TravelerDetailsResponse } from '@/types/traveler'
 
 export interface TravelerDetailModalProps {
   /** Active passport ID from the /tracking/:passportId route, or null when closed. */
