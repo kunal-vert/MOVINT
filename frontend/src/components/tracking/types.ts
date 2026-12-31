@@ -16,10 +16,65 @@ export interface TravelerSummary {
   expected_exit_at: string | null
 }
 
+/** Full traveler bio returned in GET /MOVINT/V2/Immigration/view/{passport_id}. */
+export interface TravelerDetail {
+  passport_id: string
+  full_name: string
+  nationality: string
+  date_of_birth: string
+  gender: string | null
+  visa_number: string | null
+  photo_url: string | null
+  watch_flag: boolean
+  criminal_record: boolean
+  created_at: string
+}
+
+/** Journey record returned in GET /MOVINT/V2/Immigration/view/{passport_id}. */
+export interface JourneyDetail {
+  id: string
+  status: JourneyStatus
+  visa_type: string
+  occupation: string
+  criminal_record_at_entry: boolean
+  current_risk_score: number
+  entry_checkpoint_id: string
+  exit_checkpoint_id: string | null
+  entered_at: string
+  exited_at: string | null
+  expected_exit_at: string
+  declared_states: string[] | null
+  created_at: string
+}
+
+/** Permit record returned in GET /MOVINT/V2/Immigration/view/{passport_id}. */
+export interface PermitDetail {
+  id: string
+  journey_id: string | null
+  type: string | null
+  occupation: string
+  issued_by: string | null
+  valid_from: string
+  valid_to: string
+  permitted_states: string[] | null
+}
+
+/** Full traveler details payload returned by GET /MOVINT/V2/Immigration/view/{passport_id}. */
+export interface TravelerDetailsResponse {
+  traveler: TravelerDetail
+  journeys: JourneyDetail[]
+  permits: PermitDetail[]
+}
+
+/** Mock-only list item carrying embedded detail data while USE_MOCK_DATA is enabled. */
+export interface MockTravelerRecord extends TravelerSummary {
+  details?: TravelerDetailsResponse
+}
+
 /** Paginated response wrapper returned by GET /MOVINT/V2/Immigration/view. */
 export interface TravelerListResponse {
   total_count: number
   pages: number
   per_page: number
-  travelers: TravelerSummary[]
+  travelers: MockTravelerRecord[]
 }
