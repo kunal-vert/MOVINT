@@ -16,6 +16,9 @@ const TravelerForm = lazy(() => import('../components/immigration/TravelerForm')
 const Alerts = lazy(() => import('../pages/Alerts'))
 const Geomap = lazy(() => import('../pages/Geomap'))
 const Tracking = lazy(() => import('../pages/Tracking'))
+const TravelerDetailPlaceholder = lazy(
+  () => import('../components/tracking/TravelerDetailPlaceholder'),
+)
 
 /** Shared layout shell for authenticated main application routes. */
 function AppShell() {
@@ -37,6 +40,7 @@ export default function AppRoutes() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Navigate to="/tracking" replace />} />
           <Route path="/tracking" element={<Tracking />} />
+          <Route path="/tracking/:passportId" element={<TravelerDetailPlaceholder />} />
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/geomap" element={<Geomap />} />
           <Route path="/deployment" element={<UiDeployment />}>
