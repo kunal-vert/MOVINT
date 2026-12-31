@@ -15,13 +15,11 @@ import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { Label } from '@/components/shadcn/label'
 import { Textarea } from '@/components/shadcn/textarea'
-
-export type DeploymentCheckpointType =
-  | 'POLICE_POST'
-  | 'HOTEL'
-  | 'RAILWAY'
-  | 'TOLL'
-  | 'BORDER_POST'
+import type {
+  DeploymentCheckpointType,
+  DeploymentLogEntry,
+  DeploymentLogListResponse,
+} from '@/types/deployment'
 
 export interface DeploymentLogPageProps {
   /** Backend CheckpointType enum value sent on POST and used to filter GET. */
@@ -52,29 +50,6 @@ type VerificationState =
   | { status: 'verified'; traveler: VerifiedTraveler }
   | { status: 'not_found'; passportId: string; message: string }
   | { status: 'error'; passportId: string; message: string }
-
-interface DeploymentLogEntry {
-  id: string
-  passport_id: string
-  traveler_name: string
-  nationality: string
-  watch_flag: boolean
-  journey_id: string
-  journey_status: string
-  checkpoint_id: string
-  deployment_type: DeploymentCheckpointType
-  location_name: string
-  timestamp: string
-  status: string
-  notes: string | null
-  delay_minutes: number
-  risk_score_snapshot: number | null
-}
-
-interface DeploymentLogListResponse {
-  total_count: number
-  events: DeploymentLogEntry[]
-}
 
 interface FormValues {
   passportId: string
