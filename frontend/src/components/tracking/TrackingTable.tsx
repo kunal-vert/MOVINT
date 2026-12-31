@@ -1,6 +1,10 @@
 import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
-import type { JourneyStatus } from '../types'
+import {
+  STATUS_BADGE_CLASSES,
+  formatDateTimeParts,
+  riskScoreClassName,
+} from './formatters'
 import type { TravelerSummary } from './types'
 
 export interface TrackingTableProps {
@@ -9,34 +13,8 @@ export interface TrackingTableProps {
   onSelectTraveler: (passportId: string) => void
 }
 
-const STATUS_BADGE_CLASSES: Record<JourneyStatus, string> = {
-  ACTIVE: 'border-emerald-300/20 bg-emerald-500/[0.08] text-emerald-200/90',
-  FLAGGED: 'border-rose-300/25 bg-rose-500/10 text-rose-200/90',
-  OVERDUE: 'border-amber-300/25 bg-amber-500/10 text-amber-200/90',
-  COMPLETED: 'border-white/15 bg-white/[0.07] text-[#a5a5a2]',
-}
-
 const STICKY_HEADER_CELL_CLASS =
   'sticky top-0 z-10 border-b border-white/[0.08] bg-[#0b0b0b]/95 px-5 py-3 text-[11.5px] font-medium whitespace-nowrap text-[#8c8c8a] backdrop-blur-md'
-
-function formatExpectedExit(iso: string | null): { date: string; time: string } | null {
-  if (!iso) return null
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: iso, time: '' }
-  }
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return {
-    date: `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`,
-    time: `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`,
-  }
-}
-
-function riskScoreClassName(score: number): string {
-  if (score >= 70) return 'text-rose-200/90'
-  if (score >= 40) return 'text-amber-200/90'
-  return 'text-[#dcdcd8]'
-}
 
 /**
  * Seven-column tracking table displaying one row per traveler inside a fixed-height
@@ -78,7 +56,7 @@ export default function TrackingTable({
             </tr>
           ) : (
             travelers.map((traveler) => {
-              const expectedExit = formatExpectedExit(traveler.expected_exit_at)
+              const expectedExit = formatDateTimeParts(traveler.expected_exit_at)
               const hasRiskScore =
                 typeof traveler.current_risk_score === 'number' &&
                 !Number.isNaN(traveler.current_risk_score)
