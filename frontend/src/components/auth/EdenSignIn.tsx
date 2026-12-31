@@ -115,7 +115,7 @@ export default function EdenSignIn({ onSubmit }: EdenSignInProps) {
           </h1>
 
           <p className="text-[15px] text-[#8c8c8a] mt-3.5">
-            Sign up or sign in to survell.
+            Sign up or sign in to access MOVINT.
           </p>
 
           {/* input */}
@@ -173,19 +173,9 @@ export default function EdenSignIn({ onSubmit }: EdenSignInProps) {
           {/* footer */}
           <p className="text-[11.5px] text-[#6f6f6d] mt-8">
             By signing in, you agree to our{" "}
-            <a
-              href="#"
-              className="underline underline-offset-2 hover:text-[#a5a5a2]"
-            >
-              Terms
-            </a>{" "}
+            <span className="text-[#8c8c8a]">Terms</span>{" "}
             and{" "}
-            <a
-              href="#"
-              className="underline underline-offset-2 hover:text-[#a5a5a2]"
-            >
-              Privacy Policy
-            </a>
+            <span className="text-[#8c8c8a]">Privacy Policy</span>
             .
           </p>
         </div>
