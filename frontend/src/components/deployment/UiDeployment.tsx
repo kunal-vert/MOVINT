@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import DeploymentLayout from './DeploymentLayout'
+import DeploymentLayout from '../../layouts/DeploymentLayout'
 
 export default function UiDeployment() {
   return (

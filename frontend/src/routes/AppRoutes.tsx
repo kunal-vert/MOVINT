@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import Navbar from '../components/common/Navbar'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import AppShell from '../layouts/AppShell'
 
 const PageNotFound = lazy(() => import('../components/common/PageNotFound'))
 const UiDeployment = lazy(() => import('../components/deployment/UiDeployment'))
@@ -16,16 +16,6 @@ const TravelerForm = lazy(() => import('../components/immigration/TravelerForm')
 const Alerts = lazy(() => import('../pages/Alerts'))
 const Geomap = lazy(() => import('../pages/Geomap'))
 const Tracking = lazy(() => import('../pages/Tracking'))
-
-/** Shared layout shell for authenticated main application routes. */
-function AppShell() {
-  return (
-    <div className="dark flex min-h-screen flex-col bg-black px-8 pt-5.5 max-[600px]:px-3.5 max-[600px]:pt-3.5">
-      <Navbar />
-      <Outlet />
-    </div>
-  )
-}
 
 /** Top-level application route configuration. */
 export default function AppRoutes() {

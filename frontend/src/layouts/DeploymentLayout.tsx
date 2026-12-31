@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import EdenBackdrop from '../common/EdenBackdrop'
+import EdenBackdrop from '../components/common/EdenBackdrop'
 
 export interface DeploymentLayoutProps {
   children?: ReactNode

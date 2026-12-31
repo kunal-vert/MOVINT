@@ -15,6 +15,7 @@ import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { Label } from '@/components/shadcn/label'
 import { Textarea } from '@/components/shadcn/textarea'
+import { useUtcClock } from '@/hooks/useUtcClock'
 import { ApiError, isAbortError } from '@/services/apiClient'
 import {
   createCheckpointEvent,
@@ -28,7 +29,6 @@ import type {
 } from '@/types/deployment'
 import {
   formatDateTimeParts,
-  formatUtcClock,
   toLocalDateTimeInputValue,
 } from '@/utils/date'
 
@@ -144,14 +144,7 @@ export default function DeploymentLogPage({
   const [filterInput, setFilterInput] = useState('')
   const [appliedFilter, setAppliedFilter] = useState('')
 
-  const [utcClock, setUtcClock] = useState(() => formatUtcClock(new Date()))
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setUtcClock(formatUtcClock(new Date()))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [])
+  const utcClock = useUtcClock()
 
   const update = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
