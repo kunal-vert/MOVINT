@@ -1,5 +1,5 @@
-import RoutePreview from '../components/common/RoutePreview'
+import TrackingView from '../components/tracking/TrackingView'
 
 export default function Tracking() {
-  return <RoutePreview fileName="Tracking.tsx" />
+  return <TrackingView />
 }
