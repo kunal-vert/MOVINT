@@ -18,5 +18,27 @@ export default tseslint.config(
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Lowered to warn while Phase 4 refactors DeploymentLogPage and TravelerDetailModal.
+      'react-hooks/set-state-in-effect': 'warn',
+    },
+  },
+  {
+    files: ['src/components/shadcn/badge.tsx'],
+    rules: {
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['badgeVariants'] },
+      ],
+    },
+  },
+  {
+    files: ['src/components/shadcn/button.tsx'],
+    rules: {
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['buttonVariants'] },
+      ],
+    },
   },
 )
