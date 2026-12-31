@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ChevronLeft,
@@ -12,12 +12,15 @@ import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
 import EdenBackdrop from '../common/EdenBackdrop'
 import TrackingTable from './TrackingTable'
-import type { TravelerListResponse, TravelerSummary } from './types'
-
-// TEMP: Set to false to switch back to live GET /MOVINT/V2/Immigration/view calls.
-const USE_MOCK_DATA = true
-const MOCK_DATA_URL = '/mock-travelers.json'
-const PER_PAGE = 10
+import TravelerDetailModal from './TravelerDetailModal'
+import {
+  MOCK_DATA_URL,
+  PER_PAGE,
+  USE_MOCK_DATA,
+  formatApiError,
+  getApiBase,
+} from './config'
+import type { MockTravelerRecord, TravelerListResponse } from './types'
 
 /* Secondary subtle pill button matching DeploymentLogPage */
 const SECONDARY_PILL_BUTTON_CLASS =
@@ -27,37 +30,16 @@ const SECONDARY_PILL_BUTTON_CLASS =
 const PANEL_SURFACE_CLASS =
   'rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md'
 
-function getApiBase(): string {
-  const configuredApiBase = import.meta.env.VITE_API_BASE_URL
-  return (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '')
-}
-
-function formatApiError(payload: unknown, fallback: string): string {
-  if (typeof payload === 'object' && payload !== null && 'detail' in payload) {
-    const detail = payload.detail
-    if (typeof detail === 'string') return detail
-    if (Array.isArray(detail)) {
-      return detail
-        .map((issue) => {
-          if (typeof issue !== 'object' || issue === null) return String(issue)
-          const field = Array.isArray(issue.loc) ? issue.loc.slice(1).join('.') : ''
-          return `${field ? `${field}: ` : ''}${String(issue.msg ?? 'Invalid value')}`
-        })
-        .join(' ')
-    }
-  }
-  return fallback
-}
-
 /**
- * Main traveler tracking list screen rendered at /tracking.
- * Fetches paginated traveler summaries from GET /MOVINT/V2/Immigration/view
- * (temporarily bypassed by USE_MOCK_DATA for visual testing).
+ * Main traveler tracking list screen rendered at /tracking and /tracking/:passportId.
+ * Keeps the list mounted while TravelerDetailModal overlays it for deep-linkable details.
  */
 export default function TrackingView() {
   const navigate = useNavigate()
+  const { passportId } = useParams<{ passportId?: string }>()
 
-  const [travelers, setTravelers] = useState<TravelerSummary[]>([])
+  const [travelers, setTravelers] = useState<MockTravelerRecord[]>([])
+  const [allMockRecords, setAllMockRecords] = useState<MockTravelerRecord[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [page, setPage] = useState(1)
@@ -89,6 +71,7 @@ export default function TrackingView() {
               : formatApiError(body, 'Failed to load tracked travelers.'),
           )
           setTravelers([])
+          setAllMockRecords([])
           setTotalCount(0)
           setTotalPages(0)
           return
@@ -96,6 +79,10 @@ export default function TrackingView() {
 
         const data = body as Partial<TravelerListResponse> | null
         const rawRows = Array.isArray(data?.travelers) ? data.travelers : []
+
+        if (USE_MOCK_DATA) {
+          setAllMockRecords(rawRows)
+        }
 
         const count = USE_MOCK_DATA
           ? rawRows.length
@@ -128,6 +115,7 @@ export default function TrackingView() {
             : 'Could not connect to traveler tracking service. Confirm the backend is running.',
         )
         setTravelers([])
+        setAllMockRecords([])
         setTotalCount(0)
         setTotalPages(0)
       } finally {
@@ -141,8 +129,12 @@ export default function TrackingView() {
     return () => controller.abort()
   }, [page, refreshTick])
 
-  const handleSelectTraveler = (passportId: string) => {
-    navigate(`/tracking/${encodeURIComponent(passportId)}`)
+  const handleSelectTraveler = (selectedPassportId: string) => {
+    navigate(`/tracking/${encodeURIComponent(selectedPassportId)}`)
+  }
+
+  const handleCloseModal = () => {
+    navigate('/tracking')
   }
 
   const startIndex = totalCount === 0 ? 0 : (page - 1) * PER_PAGE + 1
@@ -271,6 +263,14 @@ export default function TrackingView() {
           </section>
         </div>
       </main>
+
+      <TravelerDetailModal
+        passportId={passportId ?? null}
+        mockRecords={allMockRecords}
+        mockLoading={loading}
+        mockError={error}
+        onClose={handleCloseModal}
+      />
     </EdenBackdrop>
   )
 }
