@@ -17,6 +17,7 @@ import { Label } from '@/components/shadcn/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/shadcn/select'
 import { Separator } from '@/components/shadcn/separator'
 import { Textarea } from '@/components/shadcn/textarea'
+import { localDateTime, toIsoDateTime } from '@/utils/date'
 
 type FormValues = {
   passportId: string
@@ -118,19 +119,6 @@ function splitStates(value: string) {
     .map((state) => state.trim())
     .filter(Boolean)
   return states.length ? states : null
-}
-
-function toIsoDateTime(date: string, time: string) {
-  const [year, month, day] = date.split('-').map(Number)
-  const [hours, minutes] = time.split(':').map(Number)
-  return new Date(year, month - 1, day, hours, minutes).toISOString()
-}
-
-function localDateTime(date: string, time: string) {
-  if (!date || !time) return null
-  const [year, month, day] = date.split('-').map(Number)
-  const [hours, minutes] = time.split(':').map(Number)
-  return new Date(year, month - 1, day, hours, minutes)
 }
 
 function formatApiError(payload: unknown) {
