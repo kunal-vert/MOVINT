@@ -1,26 +1,13 @@
-import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import {
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  Radar,
-  RefreshCw,
-  Users,
-} from 'lucide-react'
+import { AlertTriangle, Radar, RefreshCw, Users } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
 import EdenBackdrop from '../common/EdenBackdrop'
+import { USE_MOCK_DATA } from './config'
+import PaginationBar from './PaginationBar'
 import TrackingTable from './TrackingTable'
 import TravelerDetailModal from './TravelerDetailModal'
-import { ApiError, isAbortError } from '@/services/apiClient'
-import { fetchTravelersPage } from '@/services/immigrationApi'
-import {
-  MOCK_DATA_URL,
-  PER_PAGE,
-  USE_MOCK_DATA,
-} from './config'
-import type { MockTravelerRecord, TravelerListResponse } from '@/types/traveler'
+import { useTravelerList } from './useTravelerList'
 
 /* Secondary subtle pill button matching DeploymentLogPage */
 const SECONDARY_PILL_BUTTON_CLASS =
@@ -37,99 +24,7 @@ const PANEL_SURFACE_CLASS =
 export default function TrackingView() {
   const navigate = useNavigate()
   const { passportId } = useParams<{ passportId?: string }>()
-
-  const [travelers, setTravelers] = useState<MockTravelerRecord[]>([])
-  const [allMockRecords, setAllMockRecords] = useState<MockTravelerRecord[]>([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [refreshTick, setRefreshTick] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function loadTravelers() {
-      setLoading(true)
-      setError('')
-
-      try {
-        let data: Partial<TravelerListResponse> | null = null
-        if (USE_MOCK_DATA) {
-          const response = await fetch(MOCK_DATA_URL, { signal: controller.signal })
-          const body: unknown = await response.json().catch(() => null)
-          if (!response.ok) {
-            setError('Failed to load mock traveler dataset.')
-            setTravelers([])
-            setAllMockRecords([])
-            setTotalCount(0)
-            setTotalPages(0)
-            return
-          }
-          data = body as Partial<TravelerListResponse> | null
-        } else {
-          data = await fetchTravelersPage({
-            page,
-            perPage: PER_PAGE,
-            signal: controller.signal,
-          })
-        }
-
-        const rawRows = Array.isArray(data?.travelers) ? data.travelers : []
-
-        if (USE_MOCK_DATA) {
-          setAllMockRecords(rawRows)
-        }
-
-        const count = USE_MOCK_DATA
-          ? rawRows.length
-          : typeof data?.total_count === 'number'
-            ? data.total_count
-            : 0
-        const pages = USE_MOCK_DATA
-          ? Math.ceil(count / PER_PAGE)
-          : typeof data?.pages === 'number'
-            ? data.pages
-            : 0
-
-        if (pages > 0 && page > pages) {
-          setPage(pages)
-          return
-        }
-
-        const rows = USE_MOCK_DATA
-          ? rawRows.slice((page - 1) * PER_PAGE, page * PER_PAGE)
-          : rawRows
-
-        setTravelers(rows)
-        setTotalCount(count)
-        setTotalPages(pages)
-      } catch (err) {
-        if (isAbortError(err)) return
-        if (err instanceof ApiError) {
-          setError(err.message)
-        } else {
-          setError(
-            USE_MOCK_DATA
-              ? 'Could not load /mock-travelers.json.'
-              : 'Could not connect to traveler tracking service. Confirm the backend is running.',
-          )
-        }
-        setTravelers([])
-        setAllMockRecords([])
-        setTotalCount(0)
-        setTotalPages(0)
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadTravelers()
-    return () => controller.abort()
-  }, [page, refreshTick])
+  const list = useTravelerList()
 
   const handleSelectTraveler = (selectedPassportId: string) => {
     navigate(`/tracking/${encodeURIComponent(selectedPassportId)}`)
@@ -138,11 +33,6 @@ export default function TrackingView() {
   const handleCloseModal = () => {
     navigate('/tracking')
   }
-
-  const startIndex = totalCount === 0 ? 0 : (page - 1) * PER_PAGE + 1
-  const endIndex = Math.min(totalCount, (page - 1) * PER_PAGE + travelers.length)
-  const canGoPrev = page > 1 && !loading
-  const canGoNext = totalPages > 0 && page < totalPages && !loading
 
   return (
     <EdenBackdrop>
@@ -175,7 +65,7 @@ export default function TrackingView() {
                 />
                 <span className="text-[11px] font-medium tracking-[0.12em] text-[#a5a5a2] uppercase tabular-nums">
                   {USE_MOCK_DATA ? '' : 'Live feed · '}
-                  {totalCount} {totalCount === 1 ? 'traveler' : 'travelers'}
+                  {list.totalCount} {list.totalCount === 1 ? 'traveler' : 'travelers'}
                 </span>
               </div>
             </div>
@@ -196,81 +86,57 @@ export default function TrackingView() {
                   Tracked travelers
                 </h2>
                 <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#a5a5a2] tabular-nums">
-                  {totalCount}
+                  {list.totalCount}
                 </span>
               </div>
 
               <Button
                 type="button"
                 variant="outline"
-                disabled={loading}
-                onClick={() => setRefreshTick((tick) => tick + 1)}
+                disabled={list.loading}
+                onClick={list.refresh}
                 className={`${SECONDARY_PILL_BUTTON_CLASS} h-8 px-3.5`}
               >
-                <RefreshCw className={`mr-1.5 size-3 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`mr-1.5 size-3 ${list.loading ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
             </div>
 
-            {error && (
+            {list.error && (
               <div
                 role="alert"
                 className="m-4 flex shrink-0 items-center gap-2.5 rounded-xl border border-rose-300/25 bg-rose-500/[0.08] px-3.5 py-2.5 text-[13px] text-rose-100/90"
               >
                 <AlertTriangle className="size-4 shrink-0 text-rose-300/90" />
-                <span>{error}</span>
+                <span>{list.error}</span>
               </div>
             )}
 
             <TrackingTable
-              travelers={travelers}
-              loading={loading}
+              travelers={list.travelers}
+              loading={list.loading}
               onSelectTraveler={handleSelectTraveler}
             />
 
-            {/* Fixed Pagination Footer */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-3 max-[600px]:px-4">
-              <p className="text-[12px] text-[#8c8c8a] tabular-nums">
-                {totalCount === 0
-                  ? 'Showing 0 travelers'
-                  : `Showing ${startIndex}–${endIndex} of ${totalCount} ${totalCount === 1 ? 'traveler' : 'travelers'}`}
-              </p>
-
-              <div className="flex items-center gap-2">
-                <span className="mr-1 text-[12px] text-[#a5a5a2] tabular-nums">
-                  Page {totalPages === 0 ? 0 : page} of {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!canGoPrev}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  className={`${SECONDARY_PILL_BUTTON_CLASS} h-8 px-3`}
-                >
-                  <ChevronLeft className="mr-1 size-3.5" />
-                  Prev
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!canGoNext}
-                  onClick={() => setPage((current) => current + 1)}
-                  className={`${SECONDARY_PILL_BUTTON_CLASS} h-8 px-3`}
-                >
-                  Next
-                  <ChevronRight className="ml-1 size-3.5" />
-                </Button>
-              </div>
-            </div>
+            <PaginationBar
+              page={list.page}
+              totalPages={list.totalPages}
+              totalCount={list.totalCount}
+              visibleCount={list.travelers.length}
+              loading={list.loading}
+              buttonClassName={SECONDARY_PILL_BUTTON_CLASS}
+              onPrev={list.prevPage}
+              onNext={list.nextPage}
+            />
           </section>
         </div>
       </main>
 
       <TravelerDetailModal
         passportId={passportId ?? null}
-        mockRecords={allMockRecords}
-        mockLoading={loading}
-        mockError={error}
+        mockRecords={list.allMockRecords}
+        mockLoading={list.loading}
+        mockError={list.error}
         onClose={handleCloseModal}
       />
     </EdenBackdrop>
