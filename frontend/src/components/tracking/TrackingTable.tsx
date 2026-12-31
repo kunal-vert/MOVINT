@@ -1,10 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
-import {
-  STATUS_BADGE_CLASSES,
-  formatDateTimeParts,
-  riskScoreClassName,
-} from './formatters'
+import { formatDateTimeParts } from '@/utils/date'
+import { STATUS_BADGE_CLASSES, riskScoreClassName } from '@/utils/formatters'
 import type { TravelerSummary } from '@/types/traveler'
 
 export interface TrackingTableProps {
