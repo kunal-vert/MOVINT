@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AlertTriangle, FileWarning, Loader2, ShieldAlert, Sparkles, X } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
@@ -11,15 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/shadcn/dialog'
-import { ApiError, isAbortError } from '@/services/apiClient'
-import { fetchTravelerByPassport } from '@/services/immigrationApi'
+import type { MockTravelerRecord } from '@/types/traveler'
 import { USE_MOCK_DATA } from './config'
 import JourneyHistorySection from './detail/JourneyHistorySection'
 import PermitsSection from './detail/PermitsSection'
 import TravelerAnalysisPanel from './detail/TravelerAnalysisPanel'
 import TravelerBioSection from './detail/TravelerBioSection'
-import { getInitials } from '@/utils/formatters'
-import type { MockTravelerRecord, TravelerDetailsResponse } from '@/types/traveler'
+import TravelerAvatar from './TravelerAvatar'
+import { useTravelerDetails } from './useTravelerDetails'
 
 export interface TravelerDetailModalProps {
   /** Active passport ID from the /tracking/:passportId route, or null when closed. */
@@ -29,26 +28,6 @@ export interface TravelerDetailModalProps {
   mockLoading: boolean
   mockError: string
   onClose: () => void
-}
-
-function TravelerAvatar({ fullName, photoUrl }: { fullName: string; photoUrl: string | null }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const showImage = Boolean(photoUrl && failedUrl !== photoUrl)
-
-  return (
-    <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/12 bg-white/[0.06] text-[14px] font-semibold tracking-[0.04em] text-[#ececea]">
-      {showImage ? (
-        <img
-          src={photoUrl!}
-          alt={fullName}
-          onError={() => setFailedUrl(photoUrl)}
-          className="size-full object-cover"
-        />
-      ) : (
-        getInitials(fullName)
-      )}
-    </div>
-  )
 }
 
 /**
@@ -67,75 +46,17 @@ export default function TravelerDetailModal({
   const normalizedId = passportId ? passportId.trim().toUpperCase() : null
   const isOpen = Boolean(normalizedId)
 
-  const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [liveDetails, setLiveDetails] = useState<TravelerDetailsResponse | null>(null)
-  const [liveLoading, setLiveLoading] = useState(false)
-  const [liveError, setLiveError] = useState('')
+  // Scopes analysis state to the active traveler so switching travelers resets cleanly
+  // while keeping the panel open during exit animation until onOpenChangeComplete fires.
+  const [analyzingId, setAnalyzingId] = useState<string | null>(null)
+  const isAnalyzing = normalizedId ? analyzingId === normalizedId : analyzingId !== null
 
-  useEffect(() => {
-    if (normalizedId) {
-      setIsAnalyzing(false)
-    }
-  }, [normalizedId])
-
-  useEffect(() => {
-    if (USE_MOCK_DATA || !normalizedId) {
-      setLiveDetails(null)
-      setLiveLoading(false)
-      setLiveError('')
-      return
-    }
-
-    const controller = new AbortController()
-
-    async function loadLiveDetails() {
-      setLiveLoading(true)
-      setLiveError('')
-      setLiveDetails(null)
-
-      try {
-        const body = await fetchTravelerByPassport(normalizedId!, {
-          signal: controller.signal,
-        })
-        setLiveDetails(body as TravelerDetailsResponse | null)
-      } catch (err) {
-        if (isAbortError(err)) return
-        if (err instanceof ApiError && err.status === 404) {
-          setLiveError(`No registered traveler found for passport ID ${normalizedId}.`)
-          return
-        }
-        if (err instanceof ApiError) {
-          setLiveError(err.message)
-          return
-        }
-        setLiveError('Could not connect to traveler detail service. Confirm the backend is running.')
-      } finally {
-        if (!controller.signal.aborted) {
-          setLiveLoading(false)
-        }
-      }
-    }
-
-    void loadLiveDetails()
-    return () => controller.abort()
-  }, [normalizedId])
-
-  const mockMatch =
-    USE_MOCK_DATA && normalizedId
-      ? mockRecords.find((record) => record.passport_id.toUpperCase() === normalizedId) ?? null
-      : null
-
-  const details: TravelerDetailsResponse | null = USE_MOCK_DATA
-    ? mockMatch?.details ?? null
-    : liveDetails
-
-  const loading = USE_MOCK_DATA ? mockLoading && !details : liveLoading
-  const error = USE_MOCK_DATA
-    ? mockError ||
-      (!mockLoading && normalizedId && !mockMatch?.details
-        ? `No mock traveler record found for passport ID ${normalizedId}.`
-        : '')
-    : liveError
+  const { details, loading, error } = useTravelerDetails({
+    normalizedId,
+    mockRecords,
+    mockLoading,
+    mockError,
+  })
 
   const canAnalyze = Boolean(details && !loading && !error)
 
@@ -146,7 +67,7 @@ export default function TravelerDetailModal({
         if (!open) onClose()
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) setIsAnalyzing(false)
+        if (!open) setAnalyzingId(null)
       }}
     >
       <DialogContent
@@ -252,7 +173,11 @@ export default function TravelerDetailModal({
                 aria-label={isAnalyzing ? 'Hide threat analysis' : 'Analyze traveler'}
                 aria-pressed={isAnalyzing}
                 title={isAnalyzing ? 'Hide threat analysis' : 'Analyze traveler'}
-                onClick={() => setIsAnalyzing((current) => !current)}
+                onClick={() =>
+                  setAnalyzingId((current) =>
+                    current === normalizedId ? null : normalizedId,
+                  )
+                }
                 className={`size-8 cursor-pointer rounded-full border p-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:pointer-events-none disabled:opacity-40 ${
                   isAnalyzing
                     ? 'border-white/35 bg-white/[0.16] text-white hover:bg-white/[0.2] dark:border-white/35 dark:bg-white/[0.16]'
@@ -286,7 +211,7 @@ export default function TravelerDetailModal({
           <TravelerAnalysisPanel
             passportId={details?.traveler.passport_id ?? normalizedId}
             travelerName={details?.traveler.full_name}
-            onClose={() => setIsAnalyzing(false)}
+            onClose={() => setAnalyzingId(null)}
             className={`transition-[transform,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none min-[901px]:w-[400px] max-[900px]:w-full ${
               isAnalyzing ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
             }`}
