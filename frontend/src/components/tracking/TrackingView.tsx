@@ -13,12 +13,12 @@ import { Button } from '@/components/shadcn/button'
 import EdenBackdrop from '../common/EdenBackdrop'
 import TrackingTable from './TrackingTable'
 import TravelerDetailModal from './TravelerDetailModal'
+import { ApiError, isAbortError } from '@/services/apiClient'
+import { fetchTravelersPage } from '@/services/immigrationApi'
 import {
   MOCK_DATA_URL,
   PER_PAGE,
   USE_MOCK_DATA,
-  formatApiError,
-  getApiBase,
 } from './config'
 import type { MockTravelerRecord, TravelerListResponse } from '@/types/traveler'
 
@@ -54,30 +54,28 @@ export default function TrackingView() {
       setLoading(true)
       setError('')
 
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(PER_PAGE),
-      })
-      const liveUrl = `${getApiBase()}/MOVINT/V2/Immigration/view?${params.toString()}`
-      const url = USE_MOCK_DATA ? MOCK_DATA_URL : liveUrl
-
       try {
-        const response = await fetch(url, { signal: controller.signal })
-        const body: unknown = await response.json().catch(() => null)
-        if (!response.ok) {
-          setError(
-            USE_MOCK_DATA
-              ? 'Failed to load mock traveler dataset.'
-              : formatApiError(body, 'Failed to load tracked travelers.'),
-          )
-          setTravelers([])
-          setAllMockRecords([])
-          setTotalCount(0)
-          setTotalPages(0)
-          return
+        let data: Partial<TravelerListResponse> | null = null
+        if (USE_MOCK_DATA) {
+          const response = await fetch(MOCK_DATA_URL, { signal: controller.signal })
+          const body: unknown = await response.json().catch(() => null)
+          if (!response.ok) {
+            setError('Failed to load mock traveler dataset.')
+            setTravelers([])
+            setAllMockRecords([])
+            setTotalCount(0)
+            setTotalPages(0)
+            return
+          }
+          data = body as Partial<TravelerListResponse> | null
+        } else {
+          data = await fetchTravelersPage({
+            page,
+            perPage: PER_PAGE,
+            signal: controller.signal,
+          })
         }
 
-        const data = body as Partial<TravelerListResponse> | null
         const rawRows = Array.isArray(data?.travelers) ? data.travelers : []
 
         if (USE_MOCK_DATA) {
@@ -108,12 +106,16 @@ export default function TrackingView() {
         setTotalCount(count)
         setTotalPages(pages)
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        setError(
-          USE_MOCK_DATA
-            ? 'Could not load /mock-travelers.json.'
-            : 'Could not connect to traveler tracking service. Confirm the backend is running.',
-        )
+        if (isAbortError(err)) return
+        if (err instanceof ApiError) {
+          setError(err.message)
+        } else {
+          setError(
+            USE_MOCK_DATA
+              ? 'Could not load /mock-travelers.json.'
+              : 'Could not connect to traveler tracking service. Confirm the backend is running.',
+          )
+        }
         setTravelers([])
         setAllMockRecords([])
         setTotalCount(0)

@@ -17,6 +17,9 @@ import { Label } from '@/components/shadcn/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/shadcn/select'
 import { Separator } from '@/components/shadcn/separator'
 import { Textarea } from '@/components/shadcn/textarea'
+import { ApiError } from '@/services/apiClient'
+import { registerTraveler } from '@/services/immigrationApi'
+import type { RegisterTravelerPayload } from '@/types/traveler'
 import { localDateTime, toIsoDateTime } from '@/utils/date'
 
 type FormValues = {
@@ -121,23 +124,6 @@ function splitStates(value: string) {
   return states.length ? states : null
 }
 
-function formatApiError(payload: unknown) {
-  if (typeof payload === 'object' && payload !== null && 'detail' in payload) {
-    const detail = payload.detail
-    if (typeof detail === 'string') return detail
-    if (Array.isArray(detail)) {
-      return detail
-        .map((issue) => {
-          if (typeof issue !== 'object' || issue === null) return String(issue)
-          const field = Array.isArray(issue.loc) ? issue.loc.slice(1).join('.') : ''
-          return `${field ? `${field}: ` : ''}${String(issue.msg ?? 'Invalid value')}`
-        })
-        .join(' ')
-    }
-  }
-  return 'Registration could not be completed. Check the details and try again.'
-}
-
 export default function TravelerForm() {
   const [form, setForm] = useState<FormValues>(initialValues)
   const [submitting, setSubmitting] = useState(false)
@@ -186,7 +172,7 @@ export default function TravelerForm() {
       return
     }
 
-    const payload = {
+    const payload: RegisterTravelerPayload = {
       passport_id: form.passportId.trim().toUpperCase(),
       nationality: form.nationality.trim(),
       full_name: form.fullName.trim(),
@@ -207,31 +193,21 @@ export default function TravelerForm() {
       expected_exit_at: toIsoDateTime(form.expectedExitDate, form.expectedExitTime),
     }
 
-    const configuredApiBase = import.meta.env.VITE_API_BASE_URL
-    const apiBase = configuredApiBase || (import.meta.env.DEV ? '/api' : '')
-    const registrationUrl = `${apiBase.replace(/\/$/, '')}/MOVINT/V2/Immigration/reg`
-
     setSubmitting(true)
     try {
-      const response = await fetch(registrationUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      const responseBody: unknown = await response.json().catch(() => null)
-      if (!response.ok) {
-        setError(formatApiError(responseBody))
-        return
-      }
-
+      const responseBody = await registerTraveler(payload)
       const message =
         typeof responseBody === 'object' && responseBody !== null && 'message' in responseBody
           ? String(responseBody.message)
           : 'Traveler registered successfully.'
       setSuccess(message)
       setForm(initialValues)
-    } catch {
-      setError('Could not connect to the registration service. Confirm the backend is running and try again.')
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError('Could not connect to the registration service. Confirm the backend is running and try again.')
+      }
     } finally {
       setSubmitting(false)
     }

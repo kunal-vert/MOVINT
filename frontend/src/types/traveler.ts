@@ -78,3 +78,25 @@ export interface TravelerListResponse {
   per_page: number
   travelers: MockTravelerRecord[]
 }
+
+/** Request payload sent to POST /MOVINT/V2/Immigration/reg. */
+export interface RegisterTravelerPayload {
+  passport_id: string
+  nationality: string
+  full_name: string
+  date_of_birth: string
+  gender: string
+  photo_url: string | null
+  watch_flag: boolean
+  criminal_record: boolean
+  entry_checkpoint_id: string
+  occupation: string
+  visa_type: string
+  visa_number: string | null
+  permit_type: string | null
+  permit_issued_by: string | null
+  permit_valid_from: string
+  permit_valid_to: string
+  permit_permitted_states: string[] | null
+  expected_exit_at: string
+}

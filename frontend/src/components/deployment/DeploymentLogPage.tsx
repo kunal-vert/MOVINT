@@ -15,10 +15,16 @@ import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { Label } from '@/components/shadcn/label'
 import { Textarea } from '@/components/shadcn/textarea'
+import { ApiError, isAbortError } from '@/services/apiClient'
+import {
+  createCheckpointEvent,
+  fetchCheckpointEvents,
+} from '@/services/checkpointEventsApi'
+import { fetchTravelerByPassport } from '@/services/immigrationApi'
 import type {
+  CreateCheckpointEventPayload,
   DeploymentCheckpointType,
   DeploymentLogEntry,
-  DeploymentLogListResponse,
 } from '@/types/deployment'
 import {
   formatDateTimeParts,
@@ -79,11 +85,6 @@ const SECONDARY_PILL_BUTTON_CLASS =
 const PANEL_SURFACE_CLASS =
   'rounded-2xl border border-white/10 bg-white/[0.03] shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md'
 
-function getApiBase(): string {
-  const configuredApiBase = import.meta.env.VITE_API_BASE_URL
-  return (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '')
-}
-
 function createInitialForm(): FormValues {
   return {
     passportId: '',
@@ -91,23 +92,6 @@ function createInitialForm(): FormValues {
     timestamp: toLocalDateTimeInputValue(),
     notes: '',
   }
-}
-
-function formatApiError(payload: unknown, fallback: string): string {
-  if (typeof payload === 'object' && payload !== null && 'detail' in payload) {
-    const detail = payload.detail
-    if (typeof detail === 'string') return detail
-    if (Array.isArray(detail)) {
-      return detail
-        .map((issue) => {
-          if (typeof issue !== 'object' || issue === null) return String(issue)
-          const field = Array.isArray(issue.loc) ? issue.loc.slice(1).join('.') : ''
-          return `${field ? `${field}: ` : ''}${String(issue.msg ?? 'Invalid value')}`
-        })
-        .join(' ')
-    }
-  }
-  return fallback
 }
 
 /* Muted field label rendered in clean Inter typography */
@@ -186,29 +170,11 @@ export default function DeploymentLogPage({
     }
 
     setVerification({ status: 'checking', passportId: normalizedId })
-    const lookupUrl = `${getApiBase()}/MOVINT/V2/Immigration/view/${encodeURIComponent(normalizedId)}`
 
     try {
-      const response = await fetch(lookupUrl)
-      const body: unknown = await response.json().catch(() => null)
-
-      if (response.status === 404) {
-        setVerification({
-          status: 'not_found',
-          passportId: normalizedId,
-          message: `No registered traveler found for passport ID ${normalizedId}.`,
-        })
-        return null
-      }
-
-      if (!response.ok) {
-        setVerification({
-          status: 'error',
-          passportId: normalizedId,
-          message: formatApiError(body, 'Unable to verify passport ID.'),
-        })
-        return null
-      }
+      const body = await fetchTravelerByPassport(normalizedId, {
+        fallbackError: 'Unable to verify passport ID.',
+      })
 
       if (
         typeof body !== 'object' ||
@@ -239,7 +205,23 @@ export default function DeploymentLogPage({
 
       setVerification({ status: 'verified', traveler: verified })
       return verified
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setVerification({
+          status: 'not_found',
+          passportId: normalizedId,
+          message: `No registered traveler found for passport ID ${normalizedId}.`,
+        })
+        return null
+      }
+      if (err instanceof ApiError) {
+        setVerification({
+          status: 'error',
+          passportId: normalizedId,
+          message: err.message,
+        })
+        return null
+      }
       setVerification({
         status: 'error',
         passportId: normalizedId,
@@ -254,28 +236,21 @@ export default function DeploymentLogPage({
       setLoadingEntries(true)
       setEntriesError('')
 
-      const params = new URLSearchParams({ checkpoint_type: deploymentType })
-      const cleanedFilter = passportFilter.trim().toUpperCase()
-      if (cleanedFilter) {
-        params.set('passport_id', cleanedFilter)
-      }
-
-      const url = `${getApiBase()}/MOVINT/V2/CheckpointEvents?${params.toString()}`
       try {
-        const response = await fetch(url, { signal })
-        const body: unknown = await response.json().catch(() => null)
-        if (!response.ok) {
-          setEntriesError(formatApiError(body, 'Failed to load checkpoint log entries.'))
-          setEntries([])
-          setTotalCount(0)
-          return
-        }
-        const data = body as DeploymentLogListResponse
-        setEntries(Array.isArray(data.events) ? data.events : [])
-        setTotalCount(typeof data.total_count === 'number' ? data.total_count : 0)
+        const data = await fetchCheckpointEvents({
+          checkpointType: deploymentType,
+          passportId: passportFilter,
+          signal,
+        })
+        setEntries(Array.isArray(data?.events) ? data.events : [])
+        setTotalCount(typeof data?.total_count === 'number' ? data.total_count : 0)
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        setEntriesError('Could not connect to checkpoint log service. Confirm the backend is running.')
+        if (isAbortError(err)) return
+        if (err instanceof ApiError) {
+          setEntriesError(err.message)
+        } else {
+          setEntriesError('Could not connect to checkpoint log service. Confirm the backend is running.')
+        }
         setEntries([])
         setTotalCount(0)
       } finally {
@@ -336,7 +311,7 @@ export default function DeploymentLogPage({
       return
     }
 
-    const payload = {
+    const payload: CreateCheckpointEventPayload = {
       passport_id: verifiedTraveler.passportId,
       location_name: locationName,
       timestamp: parsedTimestamp.toISOString(),
@@ -346,16 +321,7 @@ export default function DeploymentLogPage({
 
     setSubmitting(true)
     try {
-      const response = await fetch(`${getApiBase()}/MOVINT/V2/CheckpointEvents`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      const body: unknown = await response.json().catch(() => null)
-      if (!response.ok) {
-        setFormError(formatApiError(body, 'Failed to record deployment log entry.'))
-        return
-      }
+      await createCheckpointEvent(payload)
 
       const hiddenByFilter =
         appliedFilter.trim() !== '' && appliedFilter.trim().toUpperCase() !== verifiedTraveler.passportId
@@ -367,8 +333,12 @@ export default function DeploymentLogPage({
       setForm(createInitialForm())
       setVerification({ status: 'idle' })
       void fetchEntries(appliedFilter)
-    } catch {
-      setFormError('Could not connect to checkpoint log service. Confirm the backend is running.')
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFormError(err.message)
+      } else {
+        setFormError('Could not connect to checkpoint log service. Confirm the backend is running.')
+      }
     } finally {
       setSubmitting(false)
     }

@@ -11,7 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/shadcn/dialog'
-import { USE_MOCK_DATA, formatApiError, getApiBase } from './config'
+import { ApiError, isAbortError } from '@/services/apiClient'
+import { fetchTravelerByPassport } from '@/services/immigrationApi'
+import { USE_MOCK_DATA } from './config'
 import JourneyHistorySection from './detail/JourneyHistorySection'
 import PermitsSection from './detail/PermitsSection'
 import TravelerAnalysisPanel from './detail/TravelerAnalysisPanel'
@@ -91,21 +93,21 @@ export default function TravelerDetailModal({
       setLiveError('')
       setLiveDetails(null)
 
-      const url = `${getApiBase()}/MOVINT/V2/Immigration/view/${encodeURIComponent(normalizedId!)}`
       try {
-        const response = await fetch(url, { signal: controller.signal })
-        const body: unknown = await response.json().catch(() => null)
-        if (response.status === 404) {
+        const body = await fetchTravelerByPassport(normalizedId!, {
+          signal: controller.signal,
+        })
+        setLiveDetails(body as TravelerDetailsResponse | null)
+      } catch (err) {
+        if (isAbortError(err)) return
+        if (err instanceof ApiError && err.status === 404) {
           setLiveError(`No registered traveler found for passport ID ${normalizedId}.`)
           return
         }
-        if (!response.ok) {
-          setLiveError(formatApiError(body, 'Failed to load traveler details.'))
+        if (err instanceof ApiError) {
+          setLiveError(err.message)
           return
         }
-        setLiveDetails(body as TravelerDetailsResponse)
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
         setLiveError('Could not connect to traveler detail service. Confirm the backend is running.')
       } finally {
         if (!controller.signal.aborted) {

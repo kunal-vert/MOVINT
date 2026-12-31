@@ -27,3 +27,12 @@ export interface DeploymentLogListResponse {
   total_count: number
   events: DeploymentLogEntry[]
 }
+
+/** Request payload sent to POST /MOVINT/V2/CheckpointEvents. */
+export interface CreateCheckpointEventPayload {
+  passport_id: string
+  location_name: string
+  timestamp: string
+  notes: string | null
+  deployment_type: DeploymentCheckpointType
+}
