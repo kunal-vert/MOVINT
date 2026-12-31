@@ -5,7 +5,7 @@ import {
   formatDateTimeParts,
   riskScoreClassName,
 } from './formatters'
-import type { TravelerSummary } from './types'
+import type { TravelerSummary } from '@/types/traveler'
 
 export interface TrackingTableProps {
   travelers: TravelerSummary[]
