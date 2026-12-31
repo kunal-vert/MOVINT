@@ -20,6 +20,11 @@ import type {
   DeploymentLogEntry,
   DeploymentLogListResponse,
 } from '@/types/deployment'
+import {
+  formatDateTimeParts,
+  formatUtcClock,
+  toLocalDateTimeInputValue,
+} from '@/utils/date'
 
 export interface DeploymentLogPageProps {
   /** Backend CheckpointType enum value sent on POST and used to filter GET. */
@@ -79,11 +84,6 @@ function getApiBase(): string {
   return (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '')
 }
 
-function toLocalDateTimeInputValue(date: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 function createInitialForm(): FormValues {
   return {
     passportId: '',
@@ -108,22 +108,6 @@ function formatApiError(payload: unknown, fallback: string): string {
     }
   }
   return fallback
-}
-
-function formatUtcClock(date: Date): string {
-  return `${date.toISOString().slice(11, 19)} UTC`
-}
-
-function formatEntryTimestamp(iso: string): { date: string; time: string } {
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: iso, time: '' }
-  }
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return {
-    date: `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`,
-    time: `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`,
-  }
 }
 
 /* Muted field label rendered in clean Inter typography */
@@ -775,7 +759,7 @@ export default function DeploymentLogPage({
                   </tr>
                 ) : (
                   entries.map((entry) => {
-                    const ts = formatEntryTimestamp(entry.timestamp)
+                    const ts = formatDateTimeParts(entry.timestamp) ?? { date: entry.timestamp, time: '' }
                     return (
                       <tr
                         key={entry.id}
