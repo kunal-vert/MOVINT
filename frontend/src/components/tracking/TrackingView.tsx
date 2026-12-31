@@ -20,7 +20,7 @@ import {
   formatApiError,
   getApiBase,
 } from './config'
-import type { MockTravelerRecord, TravelerListResponse } from './types'
+import type { MockTravelerRecord, TravelerListResponse } from '@/types/traveler'
 
 /* Secondary subtle pill button matching DeploymentLogPage */
 const SECONDARY_PILL_BUTTON_CLASS =
