@@ -1,10 +1,7 @@
 import { Route } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
-import {
-  STATUS_BADGE_CLASSES,
-  formatDateTimeInline,
-  riskScoreClassName,
-} from '../formatters'
+import { formatDateTimeInline } from '@/utils/date'
+import { STATUS_BADGE_CLASSES, riskScoreClassName } from '@/utils/formatters'
 import type { JourneyDetail } from '@/types/traveler'
 
 interface JourneyHistorySectionProps {
