@@ -16,7 +16,7 @@ import JourneyHistorySection from './detail/JourneyHistorySection'
 import PermitsSection from './detail/PermitsSection'
 import TravelerAnalysisPanel from './detail/TravelerAnalysisPanel'
 import TravelerBioSection from './detail/TravelerBioSection'
-import { getInitials } from './formatters'
+import { getInitials } from '@/utils/formatters'
 import type { MockTravelerRecord, TravelerDetailsResponse } from '@/types/traveler'
 
 export interface TravelerDetailModalProps {
