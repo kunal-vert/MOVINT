@@ -5,7 +5,7 @@ import {
   formatDateTimeInline,
   riskScoreClassName,
 } from '../formatters'
-import type { JourneyDetail } from '../types'
+import type { JourneyDetail } from '@/types/traveler'
 
 interface JourneyHistorySectionProps {
   journeys: JourneyDetail[]
