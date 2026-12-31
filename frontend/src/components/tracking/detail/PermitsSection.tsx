@@ -1,6 +1,6 @@
 import { FileBadge2 } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
-import { formatDateTimeInline } from '../formatters'
+import { formatDateTimeInline } from '@/utils/date'
 import type { PermitDetail } from '@/types/traveler'
 
 interface PermitsSectionProps {
