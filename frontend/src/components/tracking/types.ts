@@ -5,6 +5,8 @@ export interface TravelerSummary {
   passport_id: string
   full_name: string
   nationality: string
+  /** Optional until GET /MOVINT/V2/Immigration/view includes Journey.occupation. */
+  occupation?: string | null
   watch_flag: boolean
   criminal_record: boolean
   current_journey_status: JourneyStatus | null
