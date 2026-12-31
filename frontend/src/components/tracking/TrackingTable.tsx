@@ -1,4 +1,4 @@
-import { FileWarning, Loader2, ShieldAlert } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/shadcn/badge'
 import type { JourneyStatus } from '../types'
 import type { TravelerSummary } from './types'
@@ -39,9 +39,9 @@ function riskScoreClassName(score: number): string {
 }
 
 /**
- * Six-column tracking table displaying one row per traveler inside a fixed-height
+ * Seven-column tracking table displaying one row per traveler inside a fixed-height
  * scrollable viewport with sticky column headers.
- * Columns: Name, Passport ID, Nationality, Status, Expected Exit, Risk Score.
+ * Columns: Name, Passport ID, Nationality, Occupation, Status, Expected Exit, Risk Score.
  */
 export default function TrackingTable({
   travelers,
@@ -50,12 +50,13 @@ export default function TrackingTable({
 }: TrackingTableProps) {
   return (
     <div className="min-h-[300px] max-h-[calc(100dvh-265px)] overflow-auto [scrollbar-color:rgba(255,255,255,0.16)_transparent] [scrollbar-width:thin]">
-      <table className="w-full min-w-[780px] border-separate border-spacing-0 text-left">
+      <table className="w-full min-w-[900px] border-separate border-spacing-0 text-left">
         <thead>
           <tr>
             <th className={STICKY_HEADER_CELL_CLASS}>Name</th>
             <th className={STICKY_HEADER_CELL_CLASS}>Passport ID</th>
             <th className={STICKY_HEADER_CELL_CLASS}>Nationality</th>
+            <th className={STICKY_HEADER_CELL_CLASS}>Occupation</th>
             <th className={STICKY_HEADER_CELL_CLASS}>Status</th>
             <th className={STICKY_HEADER_CELL_CLASS}>Expected Exit</th>
             <th className={`${STICKY_HEADER_CELL_CLASS} text-right`}>Risk Score</th>
@@ -64,14 +65,14 @@ export default function TrackingTable({
         <tbody>
           {loading && travelers.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-5 py-12 text-center text-[13px] text-[#8c8c8a]">
+              <td colSpan={7} className="px-5 py-12 text-center text-[13px] text-[#8c8c8a]">
                 <Loader2 className="mr-2 inline size-4 animate-spin text-[#a5a5a2]" />
                 Loading tracked travelers…
               </td>
             </tr>
           ) : travelers.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-5 py-12 text-center text-[13px] text-[#6f6f6d]">
+              <td colSpan={7} className="px-5 py-12 text-center text-[13px] text-[#6f6f6d]">
                 No travelers found.
               </td>
             </tr>
@@ -99,31 +100,9 @@ export default function TrackingTable({
                   className="group/row cursor-pointer transition-colors hover:bg-white/[0.045] focus-visible:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/30"
                 >
                   <td className={`${cellBorderClass} px-5 py-3.5 align-middle`}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] font-medium text-[#ececea]">
-                        {traveler.full_name}
-                      </span>
-                      {traveler.watch_flag && (
-                        <Badge
-                          variant="outline"
-                          title="Watchlist flag"
-                          className="rounded-full border border-rose-300/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-rose-200/90 uppercase"
-                        >
-                          <ShieldAlert className="size-3" aria-hidden="true" />
-                          Watch
-                        </Badge>
-                      )}
-                      {traveler.criminal_record && (
-                        <Badge
-                          variant="outline"
-                          title="Criminal record on file"
-                          className="rounded-full border border-amber-300/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-amber-200/90 uppercase"
-                        >
-                          <FileWarning className="size-3" aria-hidden="true" />
-                          Record
-                        </Badge>
-                      )}
-                    </div>
+                    <span className="text-[13px] font-medium text-[#ececea]">
+                      {traveler.full_name}
+                    </span>
                   </td>
 
                   <td
@@ -136,6 +115,16 @@ export default function TrackingTable({
                     className={`${cellBorderClass} whitespace-nowrap px-5 py-3.5 align-middle text-[13px] text-[#a5a5a2]`}
                   >
                     {traveler.nationality}
+                  </td>
+
+                  <td
+                    className={`${cellBorderClass} whitespace-nowrap px-5 py-3.5 align-middle text-[13px] text-[#a5a5a2]`}
+                  >
+                    {traveler.occupation ? (
+                      traveler.occupation
+                    ) : (
+                      <span className="text-[#5a5a58]">—</span>
+                    )}
                   </td>
 
                   <td className={`${cellBorderClass} whitespace-nowrap px-5 py-3.5 align-middle`}>
