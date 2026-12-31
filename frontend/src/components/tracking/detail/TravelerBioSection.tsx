@@ -1,5 +1,5 @@
 import { User } from 'lucide-react'
-import { formatDateOnly } from '../formatters'
+import { formatDateOnly } from '@/utils/date'
 import type { TravelerDetail } from '@/types/traveler'
 
 interface TravelerBioSectionProps {
