@@ -1,4 +1,4 @@
-import type { JourneyStatus } from '../types'
+import type { JourneyStatus } from '@/types/common'
 
 export const STATUS_BADGE_CLASSES: Record<JourneyStatus, string> = {
   ACTIVE: 'border-emerald-300/20 bg-emerald-500/[0.08] text-emerald-200/90',
