@@ -50,7 +50,7 @@ export interface ApiRequestOptions {
 /**
  * Shared fetch wrapper for MOVINT backend calls.
  * Preserves AbortError and network failures so callers handle them explicitly.
- * Returns null for empty (204) or non-JSON responses.
+ * Returns null only for empty 204 responses; rejects HTML, empty, or malformed JSON 2xx bodies.
  */
 export async function apiRequest<T>(
   path: string,
@@ -69,12 +69,41 @@ export async function apiRequest<T>(
     signal,
   })
 
-  const payload: unknown =
-    response.status === 204 ? null : await response.json().catch(() => null)
-
   if (!response.ok) {
+    const payload: unknown =
+      response.status === 204 ? null : await response.json().catch(() => null)
     throw new ApiError(response.status, payload, formatApiError(payload, fallbackError))
   }
 
-  return payload as T | null
+  if (response.status === 204) {
+    return null
+  }
+
+  const rawText = await response.text()
+  if (!rawText.trim()) {
+    throw new ApiError(
+      response.status,
+      null,
+      'Received an empty response from the server where JSON was expected.',
+    )
+  }
+
+  const contentType = response.headers.get('Content-Type')?.toLowerCase() ?? ''
+  if (contentType.includes('text/html') || /^\s*<(!doctype|html)/i.test(rawText)) {
+    throw new ApiError(
+      response.status,
+      rawText,
+      'Received HTML instead of JSON from the API. Check that the backend route or proxy is configured correctly.',
+    )
+  }
+
+  try {
+    return JSON.parse(rawText) as T
+  } catch {
+    throw new ApiError(
+      response.status,
+      rawText,
+      'Received an invalid JSON response from the server.',
+    )
+  }
 }
