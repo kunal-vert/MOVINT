@@ -1,5 +1,10 @@
 import type { RegisterTravelerPayload } from '@/types/traveler'
-import { localDateTime, toIsoDateTime } from '@/utils/date'
+import {
+  asLocalDate,
+  localDateTime,
+  toIsoDateTime,
+  toLocalDateInputValue,
+} from '@/utils/date'
 import type { TravelerFormValues } from './types'
 
 const UUID_PATTERN =
@@ -37,8 +42,12 @@ export function validateTravelerForm(
   }
 
   const latestAdultBirthDate = getLatestAdultBirthDate(now)
-  const birthDate = form.dateOfBirth ? new Date(`${form.dateOfBirth}T12:00:00`) : null
-  if (!birthDate || birthDate > latestAdultBirthDate) {
+  const birthDate = asLocalDate(form.dateOfBirth)
+  if (
+    !birthDate ||
+    Number.isNaN(birthDate.getTime()) ||
+    toLocalDateInputValue(birthDate) > toLocalDateInputValue(latestAdultBirthDate)
+  ) {
     return { ok: false, error: 'Traveler must be at least 18 years old.' }
   }
 
